@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lapor Link Phishing - Phishing Guard</title>
+  <link rel="stylesheet" href="../css/report.css">
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="header-content">
+        <h1>Lapor Link Phishing</h1>
+        <p class="subtitle">Bantu kami lindungi komunitas</p>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Instruction Section -->
+      <section class="instruction-section">
+        <h2>📋 Petunjuk Pelaporan</h2>
+        <p>Jika Anda menemukan link yang mencurigakan atau phishing, silakan laporkan di sini. Data Anda akan membantu kami meningkatkan deteksi dan melindungi pengguna lain.</p>
+      </section>
+
+      <!-- Form Section -->
+      <section class="form-section">
+        <form id="reportForm" class="report-form">
+          <!-- URL Input -->
+          <div class="form-group">
+            <label for="suspiciousUrl">
+              <span class="label-text">Link yang Mencurigakan</span>
+              <span class="required">*</span>
+            </label>
+            <input 
+              type="url" 
+              id="suspiciousUrl" 
+              name="suspiciousUrl" 
+              placeholder="https://example.com"
+              required
+            >
+            <small class="form-hint">Masukkan URL lengkap yang ingin Anda laporkan</small>
+          </div>
+
+          <!-- Reason Selection -->
+          <div class="form-group">
+            <label for="reason">
+              <span class="label-text">Alasan Pelaporan</span>
+              <span class="required">*</span>
+            </label>
+            <select id="reason" name="reason" required>
+              <option value="">-- Pilih Alasan --</option>
+              <option value="phishing">Phishing (meniru website asli)</option>
+              <option value="malware">Malware (software berbahaya)</option>
+              <option value="scam">Scam (penipuan online)</option>
+              <option value="spam">Spam</option>
+              <option value="fake_product">Produk Palsu</option>
+              <option value="other">Lainnya</option>
+            </select>
+          </div>
+
+          <!-- Description -->
+          <div class="form-group">
+            <label for="description">
+              <span class="label-text">Deskripsi Detail (Opsional)</span>
+            </label>
+            <textarea 
+              id="description" 
+              name="description" 
+              rows="4"
+              placeholder="Berikan detail lebih lanjut tentang link ini..."
+              maxlength="500"
+            ></textarea>
+            <small class="form-hint">
+              <span id="charCount">0</span>/500 karakter
+            </small>
+          </div>
+
+          <!-- Email Contact -->
+          <div class="form-group">
+            <label for="email">
+              <span class="label-text">Email (Opsional)</span>
+            </label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              placeholder="your@email.com"
+            >
+            <small class="form-hint">Kami akan mengontak Anda jika diperlukan informasi lebih lanjut</small>
+          </div>
+
+          <!-- Privacy Agreement -->
+          <div class="form-group checkbox-group">
+            <label for="agreement" class="checkbox-label">
+              <input type="checkbox" id="agreement" name="agreement" required>
+              <span>Saya setuju bahwa data yang saya laporkan dapat digunakan untuk meningkatkan keamanan extension</span>
+            </label>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+              <span>Kirim Laporan</span>
+            </button>
+            <button type="reset" class="btn btn-secondary">
+              <span>Reset</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="success-message" style="display: none;">
+          <h3>✓ Laporan Berhasil Dikirim</h3>
+          <p>Terima kasih atas laporan Anda. Data ini akan kami proses dan gunakan untuk meningkatkan keamanan extension.</p>
+          <button type="button" id="closeBtn" class="btn btn-small">Tutup</button>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+          <h3>✗ Terjadi Kesalahan</h3>
+          <p id="errorText"></p>
+          <button type="button" id="retryBtn" class="btn btn-small">Coba Lagi</button>
+        </div>
+      </section>
+
+      <!-- Recent Reports Section -->
+      <section class="recent-section">
+        <h2>📊 Statistik Pelaporan</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-number" id="totalReports">0</div>
+            <div class="stat-label">Total Laporan</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="thisMonth">0</div>
+            <div class="stat-label">Bulan Ini</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="thisWeek">0</div>
+            <div class="stat-label">Minggu Ini</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p>Privasi Anda dijaga. Email Anda tidak akan dibagikan kepada pihak ketiga.</p>
+      <p><small>Phishing Guard © 2024 - Melindungi pengguna internet dari ancaman keamanan</small></p>
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../js/utils.js"></script>
+  <script src="../js/stateManager.js"></script>
+  <script src="../js/report.js"></script>
+</body>
+</html>

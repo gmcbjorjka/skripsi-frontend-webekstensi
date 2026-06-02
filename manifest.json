@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing Guard",
+  "version": "1.0",
+  "description": "Deteksi URL phishing dengan deteksi real-time dan smart analysis",
+  "action": {
+    "default_popup": "src/html/popup.html",
+    "default_title": "Phishing Guard - Lindungi diri Anda",
+    "default_icon": {
+      "16": "assets/icons/icon.png",
+      "48": "assets/icons/icon.png",
+      "128": "assets/icons/icon.png"
+    }
+  },
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "http://localhost:5000/*"
+  ],
+  "background": {
+    "service_worker": "src/js/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/js/utils.js",
+        "src/js/stateManager.js",
+        "src/js/content.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/icons/power.png",
+        "assets/images/Group 63.png",
+        "assets/images/OBJECTS.png",
+        "src/html/blocked.html",
+        "src/html/report.html",
+        "src/js/report.js",
+        "src/css/report.css",
+        "src/css/popup.css",
+        "src/js/utils.js",
+        "src/js/stateManager.js",
+        "src/html/cyrillic.html",
+        "src/js/cyrillic.js",
+        "src/css/cyrillic.css"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

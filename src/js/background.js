@@ -1,0 +1,74 @@
+// Background Service Worker
+
+// Initialize state on extension install/update
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.storage.local.set({
+    phishingDetectorState: {
+      isEnabled: true,
+      detectionMode: "auto",
+      lastScannedUrl: null,
+      detectionResult: null,
+      timestamp: null,
+    },
+  });
+});
+
+// Handle messages from content scripts and popup
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "getCurrentUrl") {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      sendResponse({ url: tabs[0].url });
+    });
+    return true;
+  }
+
+  if (request.action === "getState") {
+    chrome.storage.local.get(["phishingDetectorState"], (result) => {
+      sendResponse(result.phishingDetectorState);
+    });
+    return true;
+  }
+
+  if (request.action === "setState") {
+    chrome.storage.local.set({ phishingDetectorState: request.state });
+    sendResponse({ success: true });
+    return true;
+  }
+
+  if (request.action === "scanUrl") {
+    fetch("http://127.0.0.1:5000/report/scan", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ url: request.url })
+    })
+      .then(response => response.json())
+      .then(data => sendResponse(data))
+      .catch(error => {
+        console.error("Error scanning URL in background:", error);
+        sendResponse({ success: false, error: error.message });
+      });
+    return true; // Keep message channel open for async sendResponse
+  }
+});
+
+// Listen for tab updates to perform auto-detection
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete" && tab.url) {
+    chrome.storage.local.get(["phishingDetectorState"], (result) => {
+      const state = result.phishingDetectorState;
+      if (state && state.isEnabled && state.detectionMode === "auto") {
+        // Auto-detection logic can be added here
+        chrome.tabs
+          .sendMessage(tabId, {
+            action: "performAutoDetection",
+            url: tab.url,
+          })
+          .catch(() => {
+            // Silently fail if content script not available
+          });
+      }
+    });
+  }
+});

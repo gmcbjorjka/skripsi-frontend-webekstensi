@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phishing Detector</title>
+  <link rel="stylesheet" href="../css/popup.css">
+</head>
+
+<body>
+  <!-- Main Popup Container -->
+  <div id="mainPopup" class="popup-view">
+    <div class="container">
+      <!-- Header -->
+      <header>
+        <div class="header-content">
+          <h1>Phishing Guard</h1>
+          <p class="subtitle">DETEKSI LINK MENCURIGAKAN</p>
+        </div>
+        <div class="header-actions">
+          <button id="cyrillicOpenBtn" class="header-btn cyrillic-btn" title="Cyrillic Decoder">
+            <span>🔤</span>
+          </button>
+          <button id="reportOpenBtn" class="header-btn report-btn" title="Lapor Link Phishing">
+            <span>📋</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Status Indicator Section -->
+      <div class="status-section">
+        <div id="lightIndicator" class="light-indicator active"></div>
+        <div id="statusText" class="status-text">Deteksi Aktif</div>
+        <div id="statusSubtext" class="status-subtext">Extension siap melindungi Anda</div>
+      </div>
+
+      <!-- Controls Section -->
+      <div class="controls-section">
+        <button id="toggleButton" class="toggle-button">
+          <img src="../../assets/icons/power.png" alt="Power">
+        </button>
+      </div>
+
+      <!-- Results Section -->
+      <div id="resultContainer" class="results-section" style="display: none;">
+        <!-- Results akan ditampilkan di sini -->
+      </div>
+
+      <!-- Scan Button -->
+      <button id="scanButton" class="scan-button">Scan URL Saat Ini</button>
+
+      <!-- Footer Info -->
+      <div class="footer-info">
+        <p>Lindungi diri Anda dari phishing dan malware</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Modal Popup -->
+  <div id="reportModal" class="report-modal" style="display: none;">
+    <div class="report-modal-content">
+      <div class="report-modal-header">
+        <h2>Lapor Link Phishing</h2>
+        <button id="reportCloseBtn" class="close-btn" title="Kembali ke Beranda">
+          <span>←</span>
+        </button>
+      </div>
+
+      <div class="report-modal-body">
+        <!-- Instruction Section -->
+        <section class="instruction-section">
+          <p>Jika Anda menemukan link yang mencurigakan atau phishing, silakan laporkan di sini. Data Anda akan membantu kami melindungi pengguna lain.</p>
+        </section>
+
+        <!-- Form Section -->
+        <form id="reportForm" class="report-form">
+          <!-- URL Input -->
+          <div class="form-group">
+            <label for="suspiciousUrl">
+              <span class="label-text">Link yang Mencurigakan</span>
+              <span class="required">*</span>
+            </label>
+            <input 
+              type="url" 
+              id="suspiciousUrl" 
+              name="suspiciousUrl" 
+              placeholder="https://example.com"
+              required
+            >
+            <small class="form-hint">Masukkan URL lengkap yang ingin Anda laporkan</small>
+          </div>
+
+          <!-- Reason Selection -->
+          <div class="form-group">
+            <label for="reason">
+              <span class="label-text">Alasan Pelaporan</span>
+              <span class="required">*</span>
+            </label>
+            <select id="reason" name="reason" required>
+              <option value="">-- Pilih Alasan --</option>
+              <option value="phishing">Phishing (meniru website asli)</option>
+              <option value="malware">Malware (software berbahaya)</option>
+              <option value="scam">Scam (penipuan online)</option>
+              <option value="spam">Spam</option>
+              <option value="fake_product">Produk Palsu</option>
+              <option value="other">Lainnya</option>
+            </select>
+          </div>
+
+          <!-- Description -->
+          <div class="form-group">
+            <label for="description">
+              <span class="label-text">Deskripsi Detail (Opsional)</span>
+            </label>
+            <textarea 
+              id="description" 
+              name="description" 
+              rows="3"
+              placeholder="Berikan detail lebih lanjut..."
+              maxlength="300"
+            ></textarea>
+            <small class="form-hint">
+              <span id="charCount">0</span>/300 karakter
+            </small>
+          </div>
+
+          <!-- Email Contact -->
+          <div class="form-group">
+            <label for="email">
+              <span class="label-text">Email (Opsional)</span>
+            </label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              placeholder="your@email.com"
+            >
+          </div>
+
+          <!-- Privacy Agreement -->
+          <div class="form-group checkbox-group">
+            <label for="agreement" class="checkbox-label">
+              <input type="checkbox" id="agreement" name="agreement" required>
+              <span>Saya setuju data saya digunakan untuk meningkatkan keamanan</span>
+            </label>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Kirim Laporan</button>
+            <button type="reset" class="btn btn-secondary">Reset</button>
+          </div>
+        </form>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="success-message" style="display: none;">
+          <h3>✓ Laporan Berhasil Dikirim</h3>
+          <p>Terima kasih atas laporan Anda!</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+          <h3>✗ Terjadi Kesalahan</h3>
+          <p id="errorText"></p>
+        </div>
+      </div>
+
+      <div class="report-modal-footer">
+        <p>Privasi Anda dijaga. Email tidak dibagikan ke pihak ketiga.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../js/utils.js"></script>
+  <script src="../js/stateManager.js"></script>
+  <script src="../js/popup.js"></script>
+  <script src="../js/report.js"></script>
+</body>
+</html>
