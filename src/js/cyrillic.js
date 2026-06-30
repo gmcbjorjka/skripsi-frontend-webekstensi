@@ -33,6 +33,7 @@ class CyrillicDecoder {
     this.errorText        = document.getElementById('errorText');
     this.punycodeWrap     = document.getElementById('punycodeWrap');
     this.punycodeDecoded  = document.getElementById('punycodeDecoded');
+    this.laporBtn         = document.getElementById('laporCyrillicBtn');
 
     // Pastikan semua elemen kritikal ada
     if (!this.inputTA || !this.analyzeBtn) {
@@ -108,6 +109,7 @@ class CyrillicDecoder {
     this.allCharsDetails.style.display = 'none';
     this.charPills.innerHTML = '';
     if (this.punycodeWrap) this.punycodeWrap.style.display = 'none';
+    if (this.laporBtn) this.laporBtn.style.display = 'none';
   }
 
   _showError(msg) {
@@ -285,9 +287,16 @@ class CyrillicDecoder {
           <span class="status-badge-title">Homoglyph Cyrillic Terdeteksi!</span>
           <span class="status-badge-sub">
             ${cyrCount} karakter Cyrillic menyamar sebagai huruf Latin —
-            potensi serangan phishing / IDN homograph.
+            potensi serangan phishing. Silakan laporkan jika diperlukan.
           </span>
         </span>`;
+      
+      if (this.laporBtn) {
+        this.laporBtn.style.display = 'flex';
+        this.laporBtn.onclick = () => {
+          window.location.href = "report.html?url=" + encodeURIComponent(data.input_text);
+        };
+      }
     } else {
       this.statusBadge.className = 'status-badge safe';
       this.statusBadge.innerHTML = `

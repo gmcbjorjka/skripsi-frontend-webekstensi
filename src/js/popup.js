@@ -13,9 +13,49 @@ class PopupController {
       mainPopup: document.getElementById("mainPopup"),
       reportModal: document.getElementById("reportModal"),
       cyrillicOpenBtn: document.getElementById("cyrillicOpenBtn"),
+      // Auth views
+      loginView: document.getElementById("loginView"),
+      registerView: document.getElementById("registerView"),
+      loginForm: document.getElementById("loginForm"),
+      registerForm: document.getElementById("registerForm"),
+      loginEmail: document.getElementById("loginEmail"),
+      loginPassword: document.getElementById("loginPassword"),
+      loginError: document.getElementById("loginError"),
+      loginSubmitBtn: document.getElementById("loginSubmitBtn"),
+      registerName: document.getElementById("registerName"),
+      registerEmail: document.getElementById("registerEmail"),
+      registerPassword: document.getElementById("registerPassword"),
+      registerError: document.getElementById("registerError"),
+      registerSuccess: document.getElementById("registerSuccess"),
+      registerSubmitBtn: document.getElementById("registerSubmitBtn"),
+      toRegisterLink: document.getElementById("toRegisterLink"),
+      toLoginLink: document.getElementById("toLoginLink"),
+      // Profile elements
+      userInfoBar: document.getElementById("userInfoBar"),
+      userName: document.getElementById("userName"),
+      userEmail: document.getElementById("userEmail"),
+      userAvatar: document.getElementById("userAvatar"),
+      logoutBtn: document.getElementById("logoutBtn"),
+      // Logs elements
+      logsSection: document.getElementById("logsSection"),
+      logsList: document.getElementById("logsList"),
+      clearLogsBtn: document.getElementById("clearLogsBtn"),
+      // Drawer elements
+      menuToggleBtn: document.getElementById("menuToggleBtn"),
+      sideDrawer: document.getElementById("sideDrawer"),
+      sideDrawerOverlay: document.getElementById("sideDrawerOverlay"),
+      drawerCloseBtn: document.getElementById("drawerCloseBtn"),
+      menuHomeBtn: document.getElementById("menuHomeBtn"),
+      menuCyrillicBtn: document.getElementById("menuCyrillicBtn"),
+      menuReportBtn: document.getElementById("menuReportBtn"),
+      // Auth back and Google login elements
+      loginBackBtn: document.getElementById("loginBackBtn"),
+      registerBackBtn: document.getElementById("registerBackBtn"),
+      googleLoginBtn: document.getElementById("googleLoginBtn"),
     };
 
     this.isExpanded = false;
+    this.user = null;
     this.init();
   }
 
@@ -28,9 +68,12 @@ class PopupController {
       this.handleToggle(),
     );
     this.elements.scanButton.addEventListener("click", () => this.handleScan());
-    this.elements.reportOpenBtn.addEventListener("click", () =>
-      this.openReportModal(),
-    );
+    
+    if (this.elements.reportOpenBtn) {
+      this.elements.reportOpenBtn.addEventListener("click", () =>
+        this.openReportModal(),
+      );
+    }
     if (this.elements.reportCloseBtn) {
       this.elements.reportCloseBtn.addEventListener("click", () =>
         this.closeReportModal(),
@@ -45,9 +88,556 @@ class PopupController {
       });
     }
 
+    // Drawer listeners
+    if (this.elements.menuToggleBtn) {
+      this.elements.menuToggleBtn.addEventListener("click", () => this.openDrawer());
+    }
+    if (this.elements.drawerCloseBtn) {
+      this.elements.drawerCloseBtn.addEventListener("click", () => this.closeDrawer());
+    }
+    if (this.elements.sideDrawerOverlay) {
+      this.elements.sideDrawerOverlay.addEventListener("click", () => this.closeDrawer());
+    }
+    if (this.elements.menuHomeBtn) {
+      this.elements.menuHomeBtn.addEventListener("click", () => this.closeDrawer());
+    }
+    if (this.elements.menuCyrillicBtn) {
+      this.elements.menuCyrillicBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.closeDrawer();
+        const url = chrome.runtime.getURL("src/html/cyrillic.html");
+        window.location.href = url;
+      });
+    }
+    if (this.elements.menuReportBtn) {
+      this.elements.menuReportBtn.addEventListener("click", () => {
+        this.closeDrawer();
+        this.openReportModal();
+      });
+    }
+
+    // Auth back and Google login listeners
+    if (this.elements.loginBackBtn) {
+      this.elements.loginBackBtn.addEventListener("click", () => {
+        this.showView("main");
+      });
+    }
+    if (this.elements.registerBackBtn) {
+      this.elements.registerBackBtn.addEventListener("click", () => {
+        this.showView("main");
+      });
+    }
+    if (this.elements.googleLoginBtn) {
+      this.elements.googleLoginBtn.addEventListener("click", () => {
+        chrome.tabs.create({ url: "http://127.0.0.1:5000/login/google?source=extension" });
+      });
+    }
+
+    // Auth toggle links listeners
+    if (this.elements.toRegisterLink) {
+      this.elements.toRegisterLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.showView("register");
+      });
+    }
+    if (this.elements.toLoginLink) {
+      this.elements.toLoginLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.showView("login");
+      });
+    }
+
+    // Auth forms submit listeners
+    if (this.elements.loginForm) {
+      this.elements.loginForm.addEventListener("submit", (e) => this.handleLogin(e));
+    }
+    if (this.elements.registerForm) {
+      this.elements.registerForm.addEventListener("submit", (e) => this.handleRegister(e));
+    }
+    if (this.elements.logoutBtn) {
+      this.elements.logoutBtn.addEventListener("click", () => this.handleLogout());
+    }
+
+    // Logs listener
+    if (this.elements.clearLogsBtn) {
+      this.elements.clearLogsBtn.addEventListener("click", () => this.clearLogs());
+    }
+
     // Initial UI update
     this.updateUI(stateManager.getState());
+
+    // Check user auth session
+    this.checkAuth();
   }
+
+  async checkAuth() {
+    return new Promise((resolve) => {
+      chrome.storage.local.get(["userToken", "userName", "userEmail"], (result) => {
+        if (result.userToken) {
+          this.user = {
+            token: result.userToken,
+            name: result.userName,
+            email: result.userEmail
+          };
+          this.renderUserBar();
+          this.showView("main");
+          this.migrateGuestLogs(result.userEmail);
+        } else {
+          this.user = null;
+          if (this.elements.userInfoBar) {
+            this.elements.userInfoBar.style.display = "none";
+          }
+          // Jika belum login, tampilkan halaman login terlebih dahulu
+          this.showView("login");
+          this.loadLogs();
+        }
+        resolve();
+      });
+    });
+  }
+
+  showView(viewName) {
+    // Hide all views first
+    this.elements.loginView.style.display = "none";
+    this.elements.registerView.style.display = "none";
+    this.elements.mainPopup.style.display = "none";
+
+    if (viewName === "login") {
+      this.elements.loginView.style.display = "block";
+      document.body.classList.remove("expanded");
+    } else if (viewName === "register") {
+      this.elements.registerView.style.display = "block";
+      document.body.classList.remove("expanded");
+    } else if (viewName === "main") {
+      this.elements.mainPopup.style.display = "block";
+      if (this.isExpanded) {
+        document.body.classList.add("expanded");
+      }
+    }
+  }
+
+  renderUserBar() {
+    const userSection = document.getElementById("drawerUserSection");
+    const avatarChar = this.user ? this.user.name.charAt(0).toUpperCase() : "U";
+
+    if (userSection) {
+      if (this.user) {
+        userSection.innerHTML = `
+          <div class="drawer-user-info">
+            <div class="drawer-user-avatar">${avatarChar}</div>
+            <div class="drawer-user-details">
+              <span class="drawer-user-name">${this.user.name}</span>
+              <span class="drawer-user-email">${this.user.email}</span>
+            </div>
+            <button id="drawerLogoutBtn" class="drawer-logout-btn" title="Keluar">
+              <span>↩</span>
+            </button>
+          </div>
+        `;
+        
+        const logoutBtn = document.getElementById("drawerLogoutBtn");
+        if (logoutBtn) {
+          logoutBtn.addEventListener("click", () => {
+            this.closeDrawer();
+            this.handleLogout();
+          });
+        }
+      } else {
+        userSection.innerHTML = `
+          <div id="drawerLoginPrompt" class="drawer-login-prompt">
+            <span>🔑 Masuk / Daftar Akun</span>
+          </div>
+        `;
+        
+        const loginPrompt = document.getElementById("drawerLoginPrompt");
+        if (loginPrompt) {
+          loginPrompt.addEventListener("click", () => {
+            this.closeDrawer();
+            this.showView("login");
+          });
+        }
+      }
+    }
+
+    if (this.user && this.elements.userInfoBar) {
+      this.elements.userName.textContent = this.user.name;
+      this.elements.userEmail.textContent = this.user.email;
+      this.elements.userAvatar.textContent = avatarChar;
+      this.elements.userInfoBar.style.display = "flex";
+    } else {
+      if (this.elements.userInfoBar) {
+        this.elements.userInfoBar.style.display = "none";
+      }
+    }
+  }
+
+  async handleLogin(e) {
+    e.preventDefault();
+    const email = this.elements.loginEmail.value.trim();
+    const password = this.elements.loginPassword.value;
+    
+    this.elements.loginError.style.display = "none";
+    const btn = this.elements.loginSubmitBtn;
+    const origText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span>';
+
+    try {
+      const response = await fetch("http://127.0.0.1:5000/user/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password,
+          device_info: "Chrome Extension (Phishing Guard)"
+        })
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Gagal masuk. Periksa kembali email dan password.");
+      }
+
+      const userData = result.data;
+      
+      // Save credentials in Chrome local storage
+      chrome.storage.local.set({
+        userToken: userData.token,
+        userName: userData.nama,
+        userEmail: userData.email,
+        userRole: userData.role
+      }, () => {
+        this.user = {
+          token: userData.token,
+          name: userData.nama,
+          email: userData.email
+        };
+        
+        // Reset form inputs
+        this.elements.loginForm.reset();
+        
+        // Redirect to main panel
+        this.showView("main");
+        this.renderUserBar();
+        this.migrateGuestLogs(userData.email);
+      });
+
+    } catch (err) {
+      console.error("Login error:", err);
+      this.elements.loginError.textContent = err.message;
+      this.elements.loginError.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origText;
+    }
+  }
+
+  async handleRegister(e) {
+    e.preventDefault();
+    const nama = this.elements.registerName.value.trim();
+    const email = this.elements.registerEmail.value.trim();
+    const password = this.elements.registerPassword.value;
+    
+    this.elements.registerError.style.display = "none";
+    this.elements.registerSuccess.style.display = "none";
+    
+    const btn = this.elements.registerSubmitBtn;
+    const origText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span>';
+
+    try {
+      const formData = new FormData();
+      formData.append("nama", nama);
+      formData.append("email", email);
+      formData.append("password", password);
+      formData.append("role", "3");
+
+      const response = await fetch("http://127.0.0.1:5000/user/register", {
+        method: "POST",
+        body: formData
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Gagal registrasi. Coba lagi.");
+      }
+
+      this.elements.registerSuccess.textContent = "Registrasi Berhasil! Silakan cek email Anda untuk verifikasi.";
+      this.elements.registerSuccess.style.display = "block";
+      this.elements.registerForm.reset();
+
+      // Switch to login view automatically after 3 seconds
+      setTimeout(() => {
+        this.showView("login");
+      }, 3000);
+
+    } catch (err) {
+      console.error("Register error:", err);
+      this.elements.registerError.textContent = err.message;
+      this.elements.registerError.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origText;
+    }
+  }
+
+  handleLogout() {
+    if (confirm("Apakah Anda yakin ingin keluar dari akun?")) {
+      chrome.storage.local.remove(["userToken", "userName", "userEmail", "userRole"], () => {
+        this.user = null;
+        this.showView("main");
+        this.renderUserBar();
+        this.loadLogs(); // Reload logs to show guest logs or clear user specific display
+      });
+    }
+  }
+
+  addLog(url, result) {
+    const isPhishing = result.status === "danger" || result.status === "warning" || result.status === "caution" || result.riskScore >= 1;
+    const resultLabel = isPhishing ? "Phishing" : "Safe";
+
+    const email = (this.user && this.user.email) ? this.user.email : "guest";
+    const logKey = `phishingScanLogs_${email}`;
+
+    const newLog = {
+      url: url,
+      status: result.status || "safe",
+      riskLevel: result.riskLevel || "LOW",
+      riskScore: result.riskScore || 0,
+      timestamp: new Date().toISOString()
+    };
+
+    // Save to server if authenticated
+    if (this.user && this.user.token) {
+      fetch("http://127.0.0.1:5000/history", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${this.user.token}`
+        },
+        body: JSON.stringify({
+          url: newLog.url,
+          result: resultLabel,
+          status: newLog.status,
+          riskScore: newLog.riskScore
+        })
+      })
+      .then(res => res.json())
+      .then(resData => {
+        if (!resData.success) {
+          console.warn("Backend history save warning:", resData.message);
+        }
+        // Refresh history from server
+        this.loadLogs();
+      })
+      .catch(err => {
+        console.error("Failed to sync history with server:", err);
+      });
+    }
+
+    // Backup/save locally
+    chrome.storage.local.get([logKey], (data) => {
+      let logs = data[logKey] || [];
+      logs.unshift(newLog);
+      
+      if (logs.length > 10) {
+        logs = logs.slice(0, 10);
+      }
+      
+      const storageObj = {};
+      storageObj[logKey] = logs;
+      
+      chrome.storage.local.set(storageObj, () => {
+        if (!this.user || !this.user.token) {
+          this.loadLogs();
+        }
+      });
+    });
+  }
+
+  loadLogs() {
+    const email = (this.user && this.user.email) ? this.user.email : "guest";
+    const logKey = `phishingScanLogs_${email}`;
+
+    // If authenticated, load from backend DB 'riwayat' table
+    if (this.user && this.user.token) {
+      fetch("http://127.0.0.1:5000/history", {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${this.user.token}`
+        }
+      })
+      .then(res => res.json())
+      .then(result => {
+        if (result.success) {
+          this.renderLogs(result.data || []);
+        } else {
+          this.loadLogsLocally(logKey);
+        }
+      })
+      .catch(err => {
+        console.error("Failed to fetch history from server:", err);
+        this.loadLogsLocally(logKey);
+      });
+    } else {
+      this.loadLogsLocally(logKey);
+    }
+  }
+
+  loadLogsLocally(logKey) {
+    chrome.storage.local.get([logKey], (data) => {
+      let logs = data[logKey];
+      
+      // Jika data belum pernah diset sama sekali (undefined), inisialisasi dengan data simulasi default
+      if (logs === undefined || logs === null) {
+        logs = [
+          {
+            url: "https://gооgle.com/login",
+            status: "danger",
+            riskLevel: "HIGH",
+            riskScore: 10.0,
+            timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
+          },
+          {
+            url: "http://gmcbjorjka.github.io/tugasweb3",
+            status: "danger",
+            riskLevel: "HIGH",
+            riskScore: 10.0,
+            timestamp: new Date(Date.now() - 3600000 * 12).toISOString()
+          },
+          {
+            url: "https://paypal-security-update-secure.com/verification",
+            status: "warning",
+            riskLevel: "MEDIUM",
+            riskScore: 4.5,
+            timestamp: new Date(Date.now() - 3600000 * 24).toISOString()
+          }
+        ];
+        
+        const storageObj = {};
+        storageObj[logKey] = logs;
+        chrome.storage.local.set(storageObj);
+      }
+      this.renderLogs(logs);
+    });
+  }
+
+  renderLogs(logs) {
+    const logsList = this.elements.logsList;
+    const logsSection = this.elements.logsSection;
+    
+    if (!logsList) return;
+    
+    if (logsSection) {
+      logsSection.style.display = "block";
+    }
+    
+    if (logs.length === 0) {
+      logsList.innerHTML = '<div class="no-logs">Belum ada riwayat scan.</div>';
+      return;
+    }
+    
+    let html = "";
+    logs.forEach((log) => {
+      const isPhishing = log.status === "danger" || log.status === "warning" || log.status === "caution" || log.riskScore >= 1;
+      const statusClass = isPhishing ? "phishing" : "safe";
+      const statusText = isPhishing ? "Phishing" : "Aman";
+      
+      const dateObj = new Date(log.timestamp);
+      const dateStr = dateObj.toLocaleString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "numeric",
+        month: "short"
+      });
+      
+      html += `
+        <div class="log-item ${statusClass}">
+          <div class="log-info">
+            <div class="log-url" title="${log.url}">${log.url}</div>
+            <div class="log-meta">${dateStr} • Skor: ${log.riskScore.toFixed(1)}</div>
+          </div>
+          <div class="log-status ${statusClass}">${statusText}</div>
+        </div>
+      `;
+    });
+    
+    logsList.innerHTML = html;
+  }
+
+  clearLogs() {
+    if (confirm("Apakah Anda yakin ingin menghapus semua riwayat scan?")) {
+      const email = (this.user && this.user.email) ? this.user.email : "guest";
+      const logKey = `phishingScanLogs_${email}`;
+      
+      if (this.user && this.user.token) {
+        fetch("http://127.0.0.1:5000/history", {
+          method: "DELETE",
+          headers: {
+            "Authorization": `Bearer ${this.user.token}`
+          }
+        })
+        .then(() => {
+          this.loadLogs();
+        })
+        .catch(err => {
+          console.error("Failed to delete history on server:", err);
+          chrome.storage.local.remove([logKey], () => {
+            this.loadLogs();
+          });
+        });
+      } else {
+        chrome.storage.local.remove([logKey], () => {
+          this.loadLogs();
+        });
+      }
+    }
+  }
+
+  migrateGuestLogs(userEmail) {
+    const guestKey = "phishingScanLogs_guest";
+    const userKey = `phishingScanLogs_${userEmail}`;
+
+    chrome.storage.local.get([guestKey, userKey], (data) => {
+      const guestLogs = data[guestKey] || [];
+      const userLogs = data[userKey] || [];
+
+      if (guestLogs.length > 0) {
+        // Merge logs (filter out duplicates based on url and timestamp)
+        const mergedLogs = [...guestLogs, ...userLogs];
+        
+        // Remove duplicates
+        const uniqueLogs = [];
+        const seen = new Set();
+        for (const log of mergedLogs) {
+          const identifier = `${log.url}_${log.timestamp}`;
+          if (!seen.has(identifier)) {
+            seen.add(identifier);
+            uniqueLogs.push(log);
+          }
+        }
+
+        // Limit to 10 entries
+        const finalLogs = uniqueLogs.slice(0, 10);
+
+        const storageObj = {};
+        storageObj[userKey] = finalLogs;
+        
+        // Save to user partition and clear guest partition
+        chrome.storage.local.set(storageObj, () => {
+          chrome.storage.local.remove([guestKey], () => {
+            this.loadLogs();
+          });
+        });
+      } else {
+        this.loadLogs();
+      }
+    });
+  }
+
 
   openReportModal() {
     this.elements.mainPopup.style.display = "none";
@@ -57,6 +647,18 @@ class PopupController {
   closeReportModal() {
     this.elements.reportModal.style.display = "none";
     this.elements.mainPopup.style.display = "block";
+  }
+
+  openDrawer() {
+    if (this.elements.sideDrawer) {
+      this.elements.sideDrawer.classList.add("open");
+    }
+  }
+
+  closeDrawer() {
+    if (this.elements.sideDrawer) {
+      this.elements.sideDrawer.classList.remove("open");
+    }
   }
 
   updateUI(state) {
@@ -87,7 +689,12 @@ class PopupController {
         "Extension siap melindungi Anda";
       this.elements.scanButton.disabled = false;
 
-      // Don't automatically show results - user must click Scan button
+      // Restore last scanned results if they exist in state
+      if (state.detectionResult && state.lastScannedUrl) {
+        this.displayResult(state.detectionResult, state.lastScannedUrl);
+        document.body.classList.add("expanded");
+        this.isExpanded = true;
+      }
     }
   }
 
@@ -132,6 +739,10 @@ class PopupController {
       const result = await this.detectPhishing(url);
 
       stateManager.setDetectionResult(result, url);
+      this.displayResult(result, url);
+      
+      // Save log entry to scan history
+      this.addLog(url, result);
 
       setTimeout(() => {
         this.elements.scanButton.disabled = false;

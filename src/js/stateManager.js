@@ -2,7 +2,7 @@
 class StateManager {
   constructor() {
     this.state = {
-      isEnabled: true,
+      isEnabled: false,
       detectionMode: "auto", // auto, manual
       lastScannedUrl: null,
       detectionResult: null,

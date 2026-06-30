@@ -34,11 +34,16 @@ class PhishingDetectionUtils {
   // List domain trusted
   static TRUSTED_DOMAINS = [
     "google.com",
+    "google.co.id",
+    "gmail.com",
+    "microsoft.com",
     "github.com",
     "stackoverflow.com",
     "wikipedia.org",
     "mozilla.org",
     "chrome.google.com",
+    "localhost",
+    "127.0.0.1"
   ];
 
   /**
@@ -53,6 +58,26 @@ class PhishingDetectionUtils {
       const pathname = urlObj.pathname.toLowerCase();
       const search = urlObj.search.toLowerCase();
       const protocol = urlObj.protocol;
+
+      // 0. Cek jika domain terdaftar dalam TRUSTED_DOMAINS
+      const isTrusted = this.TRUSTED_DOMAINS.some(domain => 
+        host === domain || host.endsWith("." + domain)
+      );
+
+      if (isTrusted) {
+        return {
+          status: "success",
+          message: "✅ AMAN",
+          riskLevel: "SAFE",
+          riskScore: 0,
+          details: ["Domain ini terdaftar dalam daftar terpercaya (Trusted Domain)"],
+          url: this.truncateUrl(url),
+          domain: host,
+          protocol: protocol.replace(":", ""),
+          cyrillicChars: []
+        };
+      }
+
 
       let riskScore = 0;
       const risks = [];

@@ -1,0 +1,468 @@
+@startuml
+' ==============================================================================
+' DOKUMENTASI LENGKAP PLANTUML - PHISHING GUARD CHROME EXTENSION
+' Berisi Sequence Diagram dan Activity Diagram (2 Swimlane) untuk ke-6 Use Case.
+' File ini dapat dibuka langsung menggunakan editor PlantUML (seperti PlantText)
+' atau di-import ke aplikasi UML seperti StarUML (dengan plugin PlantUML).
+' ==============================================================================
+
+' ==============================================================================
+' UC-01: Mengaktifkan/Nonaktifkan Deteksi (Toggle State)
+' ==============================================================================
+
+@startuml uc1_sequence
+title UC-01 Sequence: Mengaktifkan/Nonaktifkan Deteksi
+
+actor Pengguna
+participant Popup as "Popup UI\n(popup.js)"
+participant State as "StateManager\n(stateManager.js)"
+database Storage as "Chrome Local\nStorage"
+
+Pengguna -> Popup : Klik Tombol Power Toggle
+activate Popup
+Popup -> State : toggleEnabled()
+activate State
+State -> State : Balik nilai isEnabled
+State -> State : setState({isEnabled})
+State -> Storage : Simpan state baru (phishingDetectorState)
+activate Storage
+Storage --> State : Konfirmasi tersimpan
+deactivate Storage
+State -> State : notifyListeners()
+State --> Popup : Kembalikan status baru (Boolean)
+deactivate State
+
+Popup -> Popup : updateUI(state)
+alt isEnabled == false
+    Popup -> Popup : Matikan tombol scan & hapus UI scan lama
+    Popup -> Pengguna : Tampilkan indikator abu-abu ("Deteksi Nonaktif")
+else isEnabled == true
+    Popup -> Popup : Aktifkan tombol scan
+    Popup -> Pengguna : Tampilkan indikator hijau ("Deteksi Aktif")
+end
+deactivate Popup
+@enduml
+
+@startuml uc1_activity
+title UC-01 Activity: Mengaktifkan/Nonaktifkan Deteksi
+
+|Pengguna|
+start
+:Klik Tombol Toggle Power;
+|Sistem|
+:Terima Event Klik;
+:Ubah Status isEnabled;
+:Simpan State Baru ke Storage;
+:Panggil updateUI();
+if (Apakah isEnabled?) then (false)
+  :Matikan tombol scan & hapus riwayat UI;
+  |Pengguna|
+  :Melihat Lampu Indikator Abu-Abu\nDeteksi Nonaktif;
+else (true)
+  |Sistem|
+  :Aktifkan tombol scan;
+  |Pengguna|
+  :Melihat Lampu Indikator Hijau\nDeteksi Aktif;
+endif
+stop
+@enduml
+
+
+' ==============================================================================
+' UC-02: Memindai URL Secara Manual (Manual URL Scan)
+' ==============================================================================
+
+@startuml uc2_sequence
+title UC-02 Sequence: Memindai URL Secara Manual
+
+actor Pengguna
+participant Popup as "Popup UI\n(popup.js)"
+participant State as "StateManager\n(stateManager.js)"
+participant Utils as "PhishingDetectionUtils\n(utils.js)"
+participant BG as "Background Script\n(background.js)"
+participant Server as "Flask Backend API"
+
+Pengguna -> Popup : Klik "Scan URL Saat Ini"
+activate Popup
+Popup -> State : getState()
+activate State
+State --> Popup : Return state (isEnabled)
+deactivate State
+
+alt isEnabled == false
+    Popup -> Pengguna : Tampilkan alert ("Silakan aktifkan deteksi terlebih dahulu!")
+else isEnabled == true
+    Popup -> Popup : Tampilkan loading & perlebar popup (.expanded)
+    Popup -> Popup : Ambil URL aktif (chrome.tabs.query)
+    Popup -> Utils : detectPhishing(url)
+    activate Utils
+    
+    Utils -> Utils : Analisis aturan lokal (HTTPS, keyword, dll)
+    Utils -> BG : Kirim pesan "scanUrl" (sendMessage)
+    activate BG
+    BG -> Server : HTTP POST /report/scan {url}
+    activate Server
+    Server --> BG : Return Klasifikasi ML
+    deactivate Server
+    BG --> Utils : Return Respons Klasifikasi
+    deactivate BG
+    
+    Utils --> Popup : Return Hasil Analisis Gabungan
+    deactivate Utils
+    
+    Popup -> State : setDetectionResult(result, url)
+    activate State
+    State -> Storage : Simpan ke chrome.storage
+    State -> Popup : Pemicu listener (notifyListeners)
+    deactivate State
+    
+    Popup -> Popup : displayResult(result, url)
+    Popup -> Pengguna : Render hasil pemindaian rinci ke layar
+end
+deactivate Popup
+@enduml
+
+@startuml uc2_activity
+title UC-02 Activity: Memindai URL Secara Manual
+
+|Pengguna|
+start
+:Klik Tombol Scan URL Saat Ini;
+|Sistem|
+:Ambil State Ekstensi;
+if (Apakah isEnabled?) then (false)
+  |Pengguna|
+  :Melihat Alert Peringatan;
+else (true)
+  |Sistem|
+  :Tampilkan Loading & Perlebar Popup;
+  :Dapatkan URL Tab Aktif;
+  :Jalankan Analisis Aturan Lokal;
+  :Kirim Request ke ML Backend API;
+  if (Apakah Backend Respon?) then (Sukses)
+    :Gabungkan Skor Heuristik + ML;
+  else (Gagal)
+    :Gunakan Skor Heuristik Lokal saja;
+  endif
+  :Simpan Hasil Scan & Render ke UI;
+  |Pengguna|
+  :Melihat Hasil Analisa Lengkap;
+endif
+stop
+@enduml
+
+
+' ==============================================================================
+' UC-03: Mendeteksi & Memblokir URL Phishing Real-time (Real-time Protection)
+' ==============================================================================
+
+@startuml uc3_sequence
+title UC-03 Sequence: Mendeteksi & Memblokir URL Real-time
+
+actor Pengguna
+participant CS as "Content Script\n(content.js)"
+database Storage as "Chrome Local\nStorage"
+participant Utils as "PhishingDetectionUtils\n(utils.js)"
+participant BG as "Background Script\n(background.js)"
+participant Server as "Flask Backend API"
+
+Pengguna -> CS : Navigasi ke URL Web Baru
+activate CS
+CS -> CS : checkPageOnLoad()
+CS -> Storage : Request state & bypass flag
+activate Storage
+Storage --> CS : Return state & bypass status
+deactivate Storage
+
+alt isBypassed == true
+    CS -> Pengguna : Izinkan Akses Halaman (Lewati Pengecekan)
+else isEnabled == false
+    CS -> Pengguna : Izinkan Akses Halaman (Ekstensi Mati)
+else isEnabled == true dan isBypassed == false
+    CS -> CS : Cek daftar blacklist lokal (BLOCKED_URLS)
+    alt URL Terdaftar di Blacklist Lokal
+        CS -> CS : Hentikan muatan (window.stop)
+        CS -> Pengguna : Redirect ke blocked.html
+    else URL Tidak Terdaftar
+        CS -> Utils : detectPhishing(currentUrl)
+        activate Utils
+        Utils -> BG : Kirim pesan "scanUrl"
+        activate BG
+        BG -> Server : HTTP POST /report/scan
+        activate Server
+        Server --> BG : Return Klasifikasi ML
+        deactivate Server
+        BG --> Utils : Return Respons Klasifikasi
+        deactivate BG
+        Utils --> CS : Return Hasil Pemindaian (status)
+        deactivate Utils
+        
+        alt status == "danger" atau "warning"
+            CS -> CS : Hentikan muatan (window.stop)
+            CS -> Pengguna : Redirect ke blocked.html
+        else status == "safe" atau "caution"
+            CS -> Pengguna : Izinkan Akses Halaman (Pengecekan Selesai)
+        end
+    end
+end
+deactivate CS
+@enduml
+
+@startuml uc3_activity
+title UC-03 Activity: Mendeteksi & Memblokir URL Real-time
+
+|Pengguna|
+start
+:Navigasi ke URL Baru;
+|Sistem|
+:Baca Konfigurasi State & Bypass;
+if (Apakah Bypass Aktif?) then (Yes)
+  :Izinkan Akses Halaman;
+  |Pengguna|
+  :Halaman Terbuka Normal;
+else (No)
+  |Sistem|
+  if (Apakah Proteksi Aktif?) then (No)
+    :Izinkan Akses Halaman;
+    |Pengguna|
+    :Halaman Terbuka Normal;
+  else (Yes)
+    |Sistem|
+    if (Ada di Blacklist Lokal?) then (Yes)
+      :Hentikan Halaman & Redirect ke blocked.html;
+      |Pengguna|
+      :Melihat Halaman Peringatan blocked.html;
+    else (No)
+      |Sistem|
+      :Jalankan Scan Heuristik & ML Backend;
+      if (Apakah Hasil danger / warning?) then (Yes)
+        :Hentikan Halaman & Redirect ke blocked.html;
+        |Pengguna|
+        :Melihat Halaman Peringatan blocked.html;
+      else (No)
+        |Sistem|
+        :Izinkan Akses Halaman;
+        |Pengguna|
+        :Halaman Terbuka Normal;
+      endif
+    endline
+    endif
+  endif
+endif
+stop
+@enduml
+
+
+' ==============================================================================
+' UC-04: Mengabaikan Pemblokiran URL (Bypass Page Blocking)
+' ==============================================================================
+
+@startuml uc4_sequence
+title UC-04 Sequence: Mengabaikan Pemblokiran URL
+
+actor Pengguna
+participant Blocked as "Halaman Warning\n(blocked.html)"
+participant JS as "Script Blocked\n(blocked.js)"
+database Storage as "Chrome Local\nStorage"
+participant CS as "Content Script\n(content.js)"
+
+Pengguna -> Blocked : Klik "Lanjutkan ke Halaman"
+activate Blocked
+Blocked -> JS : Trigger event klik
+activate JS
+JS -> JS : Dapatkan hostname & bentuk bypassKey
+JS -> Storage : Simpan key bypass = true (chrome.storage.local.set)
+activate Storage
+Storage --> JS : Konfirmasi tersimpan
+deactivate Storage
+JS -> Blocked : Redirect browser ke URL asli
+deactivate JS
+deactivate Blocked
+
+Note over Pengguna, CS: Halaman web dimuat ulang
+activate CS
+CS -> CS : checkPageOnLoad()
+CS -> Storage : Ambil status bypass untuk hostname
+activate Storage
+Storage --> CS : Return status bypass (true)
+deactivate Storage
+CS -> Pengguna : Lewati proteksi & muat halaman asli
+deactivate CS
+@enduml
+
+@startuml uc4_activity
+title UC-04 Activity: Mengabaikan Pemblokiran URL
+
+|Pengguna|
+start
+:Klik Tombol Lanjutkan ke Halaman;
+|Sistem|
+:Dapatkan Hostname dari Parameter;
+:Simpan Key Bypass = true ke Storage;
+:Redirect Browser ke URL Asal;
+|Pengguna|
+:Halaman Web Dimuat Ulang;
+|Sistem|
+:Periksa Bypass Key saat Load;
+:Izinkan Pemuatan Halaman Tanpa Blokir;
+|Pengguna|
+:Melihat Website Asli Berhasil Terbuka;
+stop
+@enduml
+
+
+' ==============================================================================
+' UC-05: Melaporkan Link Phishing (Report Phishing Link)
+' ==============================================================================
+
+@startuml uc5_sequence
+title UC-05 Sequence: Melaporkan Link Phishing
+
+actor Pengguna
+participant Popup as "Popup UI\n(popup.js)"
+participant Report as "ReportController\n(report.js)"
+database Storage as "Chrome Local\nStorage"
+
+Pengguna -> Popup : Klik Tombol Lapor ( clipboard 📋 )
+activate Popup
+Popup -> Popup : Tampilkan reportModal
+Popup -> Report : Inisialisasi & isi URL aktif
+activate Report
+Report -> Report : suspiciousUrl.value = tab.url
+deactivate Popup
+
+Pengguna -> Report : Isi form & centang persetujuan
+Pengguna -> Report : Klik tombol "Kirim Laporan"
+Report -> Report : Tangkap submit & panggil validateForm()
+
+alt Validasi Gagal
+    Report -> Pengguna : Tampilkan pesan error di modal
+else Validasi Sukses
+    Report -> Report : Set tombol Kirim ke status Loading
+    Report -> Storage : Simpan laporan ke key "phishingReports"
+    activate Storage
+    Storage --> Report : Konfirmasi tersimpan
+    deactivate Storage
+    Report -> Pengguna : Tampilkan pesan sukses
+    Report -> Report : Reset form & tunggu delay 2 detik
+    Report -> Popup : closeReportModal()
+    activate Popup
+    Popup -> Popup : Sembunyikan reportModal, tampilkan mainPopup
+    deactivate Popup
+end
+deactivate Report
+@enduml
+
+@startuml uc5_activity
+title UC-05 Activity: Melaporkan Link Phishing
+
+|Pengguna|
+start
+:Klik Ikon Lapor Link Phishing 📋;
+|Sistem|
+:Buka Modal Laporan & Autofill URL Tab Aktif;
+|Pengguna|
+:Isi Form & Centang Persetujuan Privasi;
+:Klik Kirim Laporan;
+|Sistem|
+if (Apakah Form Valid?) then (No)
+  |Pengguna|
+  :Melihat Pesan Kesalahan;
+  :Mengisi Form Kembali;
+else (Yes)
+  |Sistem|
+  :Simpan Laporan ke Array di Storage;
+  |Pengguna|
+  :Melihat Pesan Sukses Laporan Dikirim;
+  |Sistem|
+  :Reset Form & Tunggu Delay 2 Detik;
+  :Tutup Modal & Tampilkan Popup Utama;
+endif
+stop
+@enduml
+
+
+' ==============================================================================
+' UC-06: Menganalisa Cyrillic (Cyrillic Decoder)
+' ==============================================================================
+
+@startuml uc6_sequence
+title UC-06 Sequence: Menganalisa Cyrillic
+
+actor Pengguna
+participant Decoder as "Decoder UI\n(cyrillic.html)"
+participant Controller as "CyrillicDecoder\n(cyrillic.js)"
+participant Server as "Flask Backend API"
+
+Pengguna -> Decoder : Klik Tombol Cyrillic Decoder ( 🔤 )
+activate Decoder
+Decoder -> Controller : Pemicu muat halaman
+activate Controller
+Controller -> Controller : Inisialisasi & bind events
+deactivate Controller
+deactivate Decoder
+
+alt Pilihan Tempel URL Aktif
+    Pengguna -> Controller : Klik "📋 URL Tab Ini"
+    activate Controller
+    Controller -> Controller : Dapatkan URL & tempel ke input
+    deactivate Controller
+end
+
+Pengguna -> Controller : Input teks & klik "Analisis Sekarang"
+activate Controller
+Controller -> Controller : Panggil _analyze() & tampilkan loader
+alt Koneksi Online
+    Controller -> Server : HTTP POST /cyrillic/analyze {text}
+    activate Server
+    Server --> Controller : Return JSON respons detail unicode
+    deactivate Server
+else Koneksi Offline
+    Controller -> Controller : Jalankan _localAnalyze() offline
+end
+Controller -> Controller : _renderResult(data)
+Controller -> Pengguna : Tampilkan teks Latin, Punycode, & Tabel Unicode
+
+alt Pengguna Salin Hasil
+    Pengguna -> Controller : Klik ikon salin (📄)
+    Controller -> Pengguna : Teks tersalin ke clipboard
+end
+
+Pengguna -> Controller : Klik tombol Kembali (←)
+Controller -> Pengguna : Alihkan ke popup utama (popup.html)
+deactivate Controller
+@enduml
+
+@startuml uc6_activity
+title UC-06 Activity: Menganalisa Cyrillic
+
+|Pengguna|
+start
+:Klik Tombol Cyrillic Decoder 🔤;
+|Sistem|
+:Buka cyrillic.html & Bind Events;
+|Pengguna|
+:Input Teks Manual / Tempel URL Tab;
+:Memicu Tombol Analisis;
+|Sistem|
+:Tampilkan Animasi Loader;
+if (Cek Koneksi Backend?) then (Online)
+  :Kirim Request ke API Backend;
+else (Offline)
+  :Jalankan Analisis Heuristik Lokal;
+endif
+:Render Hasil Teks Latin, Punycode, & Tabel Unicode;
+|Pengguna|
+:Melihat Hasil & Tabel Unicode Cyrillic;
+if (Salin Hasil?) then (Yes)
+  :Klik Tombol Salin (📄);
+  |Sistem|
+  :Salin Teks ke Clipboard;
+else (No)
+  |Pengguna|
+  :Klik Kembali (←);
+  |Sistem|
+  :Alihkan ke Popup Utama;
+endif
+stop
+@enduml

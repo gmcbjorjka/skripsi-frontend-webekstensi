@@ -11,6 +11,34 @@ async function checkPageOnLoad() {
   console.log("🔍 [Phishing Guard] Starting check...");
   console.log("🔍 [Phishing Guard] Current URL:", currentUrl);
 
+  // 0. CEK JIKA INI HALAMAN SUKSES OAUTH GOOGLE
+  if (hostname === "127.0.0.1" || hostname === "localhost" || hostname.includes("127.0.0.1")) {
+    const authDataEl = document.getElementById("auth-data");
+    if (authDataEl) {
+      console.log("🔑 [Phishing Guard] Menemukan data OAuth Google. Menyimpan kredensial...");
+      const token = authDataEl.getAttribute("data-token");
+      const nama = authDataEl.getAttribute("data-nama");
+      const email = authDataEl.getAttribute("data-email");
+      const role = authDataEl.getAttribute("data-role");
+
+      if (token && nama && email) {
+        chrome.storage.local.set({
+          userToken: token,
+          userName: nama,
+          userEmail: email,
+          userRole: role || "user"
+        }, () => {
+          console.log("✅ [Phishing Guard] Kredensial OAuth berhasil disimpan!");
+          // Kirim pesan ke background service worker untuk menutup tab ini secara otomatis setelah 1 detik
+          setTimeout(() => {
+            chrome.runtime.sendMessage({ action: "closeTab" });
+          }, 1000);
+        });
+      }
+      return;
+    }
+  }
+
   // Ambil state extension DAN bypass flag sekaligus
   chrome.storage.local.get(null, async (result) => {
     const state = result.phishingDetectorState || { isEnabled: true };
@@ -45,8 +73,7 @@ async function checkPageOnLoad() {
     // 4. JIKA ADA DI BLOCKLIST - LANGSUNG BLOKIR
     if (isBlockedUrl) {
       console.log("🚫 [Phishing Guard] BLOCKING KARENA DAFTAR BLOKIR!");
-      window.stop();
-
+      
       const blockedPageUrl =
         chrome.runtime.getURL("src/html/blocked.html") +
         "?url=" +
@@ -56,6 +83,15 @@ async function checkPageOnLoad() {
         "&reason=" +
         encodeURIComponent("Domain terdaftar di blacklist lokal");
 
+      // Simpan log deteksi sebelum redirect
+      await addPhishingLog(currentUrl, {
+        status: "danger",
+        riskLevel: "HIGH",
+        riskScore: 10,
+        message: "Domain terdaftar di blacklist lokal"
+      });
+
+      window.stop();
       window.location.replace(blockedPageUrl);
       return;
     }
@@ -67,6 +103,10 @@ async function checkPageOnLoad() {
       
       if (scanResult.status === "danger" || scanResult.status === "warning") {
         console.log("🚫 [Phishing Guard] TERDETEKSI PHISHING!", scanResult);
+        
+        // Simpan hasil deteksi real-time ke riwayat scan dan AWAIT agar tersimpan dengan aman sebelum redirect
+        await addPhishingLog(currentUrl, scanResult);
+        
         window.stop();
 
         const blockedPageUrl =
@@ -123,10 +163,10 @@ async function performAutoDetection(url) {
     const result = await PhishingDetectionUtils.detectPhishing(url);
     console.log("📊 [Phishing Guard] Detection result:", result);
 
-    // Jika phishing terdeteksi dengan skor tinggi, tampilkan warning
-    if (result.status === "phishing") {
+    // Jika phishing terdeteksi dengan skor tinggi, simpan ke log
+    if (result.status === "danger" || result.status === "warning") {
       console.warn("⚠️ PHISHING DETECTED:", url);
-      // Bisa tambahkan logic untuk show warning banner atau blocking
+      await addPhishingLog(url, result);
     }
   }
 }
@@ -175,4 +215,90 @@ function showWarningBanner(phishingData) {
   banner.appendChild(message);
   banner.appendChild(closeBtn);
   document.body.insertBefore(banner, document.body.firstChild);
+}
+
+// Fungsi untuk menyimpan log deteksi phishing ke storage secara lokal dan server (return Promise agar bisa di-await)
+function addPhishingLog(url, result) {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(["userEmail", "userToken"], (userRes) => {
+      const email = userRes.userEmail || "guest";
+      const token = userRes.userToken;
+      const logKey = `phishingScanLogs_${email}`;
+
+      const newLog = {
+        url: url,
+        status: result.status || "danger",
+        riskLevel: result.riskLevel || "HIGH",
+        riskScore: result.riskScore || 0,
+        timestamp: new Date().toISOString()
+      };
+
+      // 1. Kirim ke backend server via background.js jika user login
+      let syncPromise = Promise.resolve();
+      if (token) {
+        syncPromise = new Promise((resolveSync) => {
+          chrome.runtime.sendMessage({
+            action: "saveHistory",
+            url: newLog.url,
+            result: "Phishing",
+            status: newLog.status,
+            riskScore: newLog.riskScore
+          }, (response) => {
+            if (chrome.runtime.lastError) {
+              console.warn("Failed to sync history via background:", chrome.runtime.lastError);
+            } else if (response && !response.success) {
+              console.warn("Backend real-time history save warning:", response.error || response.message);
+            }
+            resolveSync();
+          });
+        });
+      }
+
+      // 2. Simpan ke local storage
+      syncPromise.finally(() => {
+        chrome.storage.local.get([logKey], (data) => {
+          let logs = data[logKey];
+          if (logs === undefined || logs === null) {
+            logs = [
+              {
+                url: "https://gооgle.com/login",
+                status: "danger",
+                riskLevel: "HIGH",
+                riskScore: 10.0,
+                timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
+              },
+              {
+                url: "http://gmcbjorjka.github.io/tugasweb3",
+                status: "danger",
+                riskLevel: "HIGH",
+                riskScore: 10.0,
+                timestamp: new Date(Date.now() - 3600000 * 12).toISOString()
+              },
+              {
+                url: "https://paypal-security-update-secure.com/verification",
+                status: "warning",
+                riskLevel: "MEDIUM",
+                riskScore: 4.5,
+                timestamp: new Date(Date.now() - 3600000 * 24).toISOString()
+              }
+            ];
+          }
+
+          logs.unshift(newLog);
+          
+          if (logs.length > 10) {
+            logs = logs.slice(0, 10);
+          }
+          
+          const storageObj = {};
+          storageObj[logKey] = logs;
+          
+          chrome.storage.local.set(storageObj, () => {
+            console.log("📝 [Phishing Guard] Log deteksi real-time phishing disimpan untuk " + email + ":", newLog);
+            resolve();
+          });
+        });
+      });
+    });
+  });
 }

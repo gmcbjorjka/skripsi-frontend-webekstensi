@@ -8,24 +8,134 @@
 </head>
 
 <body>
+  <!-- Login View -->
+  <div id="loginView" class="popup-view" style="display: none;">
+    <div class="container auth-container">
+      <div class="auth-header-nav">
+        <button id="loginBackBtn" class="header-btn back-btn" title="Kembali ke Dashboard">
+          <span>←</span>
+        </button>
+      </div>
+      
+      <div class="auth-logo">
+        <img src="../../assets/icons/Logo.svg" alt="PhishGuard Logo" class="logo-img">
+        <h2>Phishing Guard</h2>
+        <p class="subtitle">DETEKSI LINK MENCURIGAKAN</p>
+      </div>
+      
+      <div class="auth-card">
+        <h3>Login Akun Anda</h3>
+        <p class="auth-desc">Masuk untuk mensinkronisasi riwayat laporan dan menikmati proteksi terintegrasi.</p>
+        
+        <form id="loginForm" class="auth-form">
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" placeholder="nama@email.com" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Kata Sandi</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+          
+          <div id="loginError" class="auth-error-msg" style="display: none;"></div>
+          
+          <button type="submit" id="loginSubmitBtn" class="auth-button">
+            <span class="btn-text">Masuk</span>
+          </button>
+        </form>
+
+        <div class="auth-divider">
+          <span>atau</span>
+        </div>
+        
+        <button type="button" id="googleLoginBtn" class="google-auth-button">
+          <img src="../../assets/icons/google.svg" alt="Google Icon" class="google-icon">
+          <span>Masuk dengan Google</span>
+        </button>
+        
+        <div class="auth-toggle">
+          Belum punya akun? <a href="#" id="toRegisterLink">Daftar Sekarang</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register View -->
+  <div id="registerView" class="popup-view" style="display: none;">
+    <div class="container auth-container">
+      <div class="auth-header-nav">
+        <button id="registerBackBtn" class="header-btn back-btn" title="Kembali ke Dashboard">
+          <span>←</span>
+        </button>
+      </div>
+      
+      <div class="auth-logo">
+        <img src="../../assets/icons/Logo.svg" alt="PhishGuard Logo" class="logo-img">
+        <h2>Phishing Guard</h2>
+        <p class="subtitle">DETEKSI LINK MENCURIGAKAN</p>
+      </div>
+      
+      <div class="auth-card">
+        <h3>Daftar Akun Baru</h3>
+        <p class="auth-desc">Buat akun untuk berpartisipasi menjaga keamanan browsing.</p>
+        
+        <form id="registerForm" class="auth-form">
+          <div class="form-group">
+            <label for="registerName">Nama Lengkap</label>
+            <input type="text" id="registerName" placeholder="Nama Lengkap" required autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="registerEmail">Email</label>
+            <input type="email" id="registerEmail" placeholder="nama@email.com" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label for="registerPassword">Kata Sandi</label>
+            <input type="password" id="registerPassword" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+          </div>
+          
+          <div id="registerError" class="auth-error-msg" style="display: none;"></div>
+          <div id="registerSuccess" class="auth-success-msg" style="display: none;"></div>
+          
+          <button type="submit" id="registerSubmitBtn" class="auth-button">
+            <span class="btn-text">Daftar</span>
+          </button>
+        </form>
+        
+        <div class="auth-toggle">
+          Sudah punya akun? <a href="#" id="toLoginLink">Login di sini</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Popup Container -->
   <div id="mainPopup" class="popup-view">
     <div class="container">
       <!-- Header -->
       <header>
+        <button id="menuToggleBtn" class="header-btn menu-btn" title="Buka Menu">
+          <span>☰</span>
+        </button>
         <div class="header-content">
           <h1>Phishing Guard</h1>
           <p class="subtitle">DETEKSI LINK MENCURIGAKAN</p>
         </div>
-        <div class="header-actions">
-          <button id="cyrillicOpenBtn" class="header-btn cyrillic-btn" title="Cyrillic Decoder">
-            <span>🔤</span>
-          </button>
-          <button id="reportOpenBtn" class="header-btn report-btn" title="Lapor Link Phishing">
-            <span>📋</span>
-          </button>
-        </div>
+        <div style="width: 40px;"></div>
       </header>
+
+      <!-- User Info Bar -->
+      <div id="userInfoBar" class="user-info-bar" style="display: none;">
+        <div class="user-profile">
+          <div id="userAvatar" class="user-avatar">U</div>
+          <div class="user-details">
+            <span id="userName" class="user-name">User</span>
+            <span id="userEmail" class="user-email">user@email.com</span>
+          </div>
+        </div>
+        <button id="logoutBtn" class="logout-btn" title="Keluar">
+          <span>Keluar ↩</span>
+        </button>
+      </div>
 
       <!-- Status Indicator Section -->
       <div class="status-section">
@@ -48,6 +158,17 @@
 
       <!-- Scan Button -->
       <button id="scanButton" class="scan-button">Scan URL Saat Ini</button>
+
+      <!-- Logs Section -->
+      <div id="logsSection" class="logs-section" style="display: none;">
+        <div class="logs-header">
+          <h3>📜 Riwayat Scan Terakhir</h3>
+          <button id="clearLogsBtn" class="clear-logs-btn" title="Bersihkan Riwayat">Hapus</button>
+        </div>
+        <div id="logsList" class="logs-list">
+          <div class="no-logs">Belum ada riwayat scan.</div>
+        </div>
+      </div>
 
       <!-- Footer Info -->
       <div class="footer-info">
@@ -167,6 +288,56 @@
 
       <div class="report-modal-footer">
         <p>Privasi Anda dijaga. Email tidak dibagikan ke pihak ketiga.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side Drawer Menu -->
+  <div id="sideDrawer" class="side-drawer">
+    <div class="drawer-overlay" id="sideDrawerOverlay"></div>
+    <div class="drawer-content">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <img src="../../assets/icons/Logo.svg" alt="PhishGuard Logo" class="drawer-logo">
+          <h3>Phishing Guard</h3>
+        </div>
+        <button id="drawerCloseBtn" class="drawer-close-btn" title="Tutup Menu">✕</button>
+      </div>
+      
+      <div class="drawer-body">
+        <div class="drawer-menu-section-title">Fitur Keamanan</div>
+        <ul class="drawer-menu-list">
+          <li class="drawer-menu-item" id="menuHomeBtn">
+            <span class="menu-icon">🛡️</span>
+            <div class="menu-text-group">
+              <span class="menu-label">Dashboard Utama</span>
+              <span class="menu-desc">Status proteksi & scan URL</span>
+            </div>
+          </li>
+          <li class="drawer-menu-item" id="menuCyrillicBtn">
+            <span class="menu-icon">🔤</span>
+            <div class="menu-text-group">
+              <span class="menu-label">Cyrillic Decoder</span>
+              <span class="menu-desc">Analisis homoglyph domain</span>
+            </div>
+          </li>
+          <li class="drawer-menu-item" id="menuReportBtn">
+            <span class="menu-icon">📋</span>
+            <div class="menu-text-group">
+              <span class="menu-label">Lapor Link Phishing</span>
+              <span class="menu-desc">Laporkan website palsu</span>
+            </div>
+          </li>
+        </ul>
+        
+        <div class="drawer-menu-section-title">Akun Pengguna</div>
+        <div id="drawerUserSection">
+          <!-- Dinamis di-render via JS -->
+        </div>
+      </div>
+      
+      <div class="drawer-footer">
+        <p>Phishing Guard v1.0 &bull; Melindungi Anda</p>
       </div>
     </div>
   </div>

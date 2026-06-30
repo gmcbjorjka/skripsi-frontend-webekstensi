@@ -21,31 +21,87 @@ class ReportController {
 
   init() {
     // Form event listeners
-    this.elements.reportForm.addEventListener("submit", (e) =>
-      this.handleSubmit(e),
-    );
-    this.elements.description.addEventListener("input", (e) =>
-      this.updateCharCount(e),
-    );
-    this.elements.reportCloseBtn.addEventListener("click", () =>
-      this.closeModal(),
-    );
+    if (this.elements.reportForm) {
+      this.elements.reportForm.addEventListener("submit", (e) =>
+        this.handleSubmit(e),
+      );
+    }
+    if (this.elements.description) {
+      this.elements.description.addEventListener("input", (e) =>
+        this.updateCharCount(e),
+      );
+    }
+    if (this.elements.reportCloseBtn) {
+      this.elements.reportCloseBtn.addEventListener("click", () =>
+        this.closeModal(),
+      );
+    }
     const retryBtn = document.getElementById("retryBtn");
     if (retryBtn) {
       retryBtn.addEventListener("click", () => location.reload());
     }
 
+    const backBtn = document.getElementById("backBtn");
+    if (backBtn) {
+      backBtn.addEventListener("click", () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("url")) {
+          window.location.href = "cyrillic.html";
+        } else {
+          window.location.href = "popup.html";
+        }
+      });
+    }
+
+    // Listen for modal opening to pre-fill email dynamically if they log in after popup loads
+    const reportOpenBtn = document.getElementById("reportOpenBtn");
+    if (reportOpenBtn) {
+      reportOpenBtn.addEventListener("click", () => this.prefillUserData());
+    }
+    const menuReportBtn = document.getElementById("menuReportBtn");
+    if (menuReportBtn) {
+      menuReportBtn.addEventListener("click", () => this.prefillUserData());
+    }
+
     // Try to get current URL
     this.getCurrentUrl();
+
+    // Initial pre-fill
+    this.prefillUserData();
+  }
+
+  prefillUserData() {
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(["userEmail"], (result) => {
+        if (result.userEmail && this.elements.email) {
+          this.elements.email.value = result.userEmail;
+          this.elements.email.disabled = true;
+        }
+      });
+    }
   }
 
   getCurrentUrl() {
-    // Try to get from chrome.tabs API
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0] && tabs[0].url) {
-        this.elements.suspiciousUrl.value = tabs[0].url;
+    // Check for url parameter in query string first (e.g. redirected from Cyrillic analysis)
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlParam = urlParams.get('url');
+    if (urlParam) {
+      this.elements.suspiciousUrl.value = decodeURIComponent(urlParam);
+      // Select the reason as phishing by default
+      if (this.elements.reason) {
+        this.elements.reason.value = "phishing";
       }
-    });
+      return;
+    }
+
+    // Try to get from chrome.tabs API
+    if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.query) {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (tabs[0] && tabs[0].url) {
+          this.elements.suspiciousUrl.value = tabs[0].url;
+        }
+      });
+    }
   }
 
   updateCharCount(e) {
@@ -80,7 +136,25 @@ class ReportController {
         userAgent: navigator.userAgent,
       };
 
-      // Save report to storage
+      // Send report to backend
+      try {
+        const response = await fetch("http://127.0.0.1:5000/report/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(reportData),
+        });
+        const result = await response.json();
+        if (!result.success) {
+          throw new Error(result.message || "Server error");
+        }
+      } catch (apiError) {
+        console.error("Failed to sync report with backend server:", apiError);
+        // We will continue so that it is still saved locally
+      }
+
+      // Save report to local storage
       await this.saveReport(reportData);
 
       // Show success message
