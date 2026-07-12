@@ -42,6 +42,7 @@ class CyrillicDecoder {
     }
 
     this._bindEvents();
+    this._loadConfig();
   }
 
   _bindEvents() {
@@ -378,6 +379,23 @@ class CyrillicDecoder {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  _loadConfig() {
+    chrome.storage.local.get(["extensionConfig"], (result) => {
+      if (result.extensionConfig) {
+        const config = result.extensionConfig;
+        if (config.app_logo_url) {
+          const logos = document.querySelectorAll(".logo-img");
+          logos.forEach(img => {
+            img.src = config.app_logo_url;
+          });
+        }
+        if (config.app_name) {
+          document.title = `Cyrillic Decoder – ${config.app_name}`;
+        }
+      }
+    });
   }
 }
 

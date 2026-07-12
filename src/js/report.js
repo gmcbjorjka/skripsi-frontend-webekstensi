@@ -70,6 +70,9 @@ class ReportController {
 
     // Initial pre-fill
     this.prefillUserData();
+
+    // Load dynamic app configuration
+    this.loadConfig();
   }
 
   prefillUserData() {
@@ -267,6 +270,23 @@ class ReportController {
     setTimeout(() => {
       this.elements.errorMessage.style.display = "none";
     }, 5000);
+  }
+
+  loadConfig() {
+    chrome.storage.local.get(["extensionConfig"], (result) => {
+      if (result.extensionConfig) {
+        const config = result.extensionConfig;
+        if (config.app_logo_url) {
+          const logos = document.querySelectorAll(".logo-img");
+          logos.forEach(img => {
+            img.src = config.app_logo_url;
+          });
+        }
+        if (config.app_name) {
+          document.title = `Lapor Link Phishing – ${config.app_name}`;
+        }
+      }
+    });
   }
 }
 

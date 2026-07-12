@@ -963,11 +963,15 @@ class PopupController {
           
           const regTitle = document.querySelector("#registerView .auth-logo h2");
           if (regTitle) regTitle.textContent = config.app_name;
+
+          // Update sidebar (drawer) title
+          const drawerTitle = document.querySelector(".drawer-title-group h3");
+          if (drawerTitle) drawerTitle.textContent = config.app_name;
         }
         
         // Cek kustom logo dinamis
         if (config.app_logo_url) {
-          const logos = document.querySelectorAll(".logo-img");
+          const logos = document.querySelectorAll(".logo-img, .drawer-logo");
           logos.forEach(img => {
             img.src = config.app_logo_url;
           });
