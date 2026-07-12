@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skema Arsitektur Sistem: Phishing Guard</title>
+    <!-- Outfit Font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0b1120;
+            --bg-secondary: #131c31;
+            --bg-card: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.15);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.15);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.15);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.15);
+            --border: #334155;
+            --card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .light-theme {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --primary: #2563eb;
+            --primary-glow: rgba(37, 99, 235, 0.1);
+            --success: #059669;
+            --success-glow: rgba(5, 150, 105, 0.1);
+            --danger: #dc2626;
+            --danger-glow: rgba(220, 38, 38, 0.1);
+            --warning: #d97706;
+            --warning-glow: rgba(217, 119, 6, 0.1);
+            --border: #e2e8f0;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            max-width: 800px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        /* Controls: Mode Tab and Theme Toggle */
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: 2rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .tabs {
+            display: flex;
+            background-color: var(--bg-secondary);
+            padding: 0.35rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.6rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 9999px;
+            transition: var(--transition);
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.6rem 1.2rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn:hover {
+            border-color: var(--primary);
+            background-color: var(--bg-secondary);
+        }
+
+        /* Diagram Container */
+        .diagram-wrapper {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 1.25rem;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 1100px;
+            box-shadow: var(--card-shadow);
+            position: relative;
+            margin-bottom: 2rem;
+            transition: var(--transition);
+        }
+
+        /* Flow Diagram Flex */
+        .flow-container {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 1.5rem;
+            position: relative;
+            flex-wrap: nowrap;
+        }
+
+        @media (max-width: 900px) {
+            .flow-container {
+                flex-direction: column;
+                align-items: center;
+                gap: 3rem;
+            }
+            
+            .arrow-connector {
+                transform: rotate(90deg) !important;
+                margin: 0.5rem 0 !important;
+            }
+        }
+
+        /* Step Card Styling */
+        .step-node {
+            background-color: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            transition: var(--transition);
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .step-node:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 20px -10px var(--primary-glow);
+        }
+
+        .step-node.active-step {
+            border-color: var(--primary);
+            background: linear-gradient(to bottom, var(--bg-secondary), var(--primary-glow));
+            box-shadow: 0 0 25px var(--primary-glow);
+        }
+
+        /* Step badge */
+        .step-badge {
+            background-color: var(--primary);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            position: absolute;
+            top: -0.75rem;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Icons */
+        .icon-wrapper {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 0.75rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            transition: var(--transition);
+        }
+
+        .step-node:hover .icon-wrapper {
+            background-color: var(--primary);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .step-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .step-desc {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* Arrow Connector */
+        .arrow-connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--text-secondary);
+            margin: 0 -0.5rem;
+            font-size: 1.5rem;
+            transition: var(--transition);
+        }
+
+        /* Branching Layout */
+        .branch-node {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            flex: 1.2;
+        }
+
+        .decision-badge {
+            background-color: var(--border);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.35rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .action-card {
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-align: left;
+            border: 2px solid var(--border);
+            background-color: var(--bg-secondary);
+            transition: var(--transition);
+        }
+
+        .action-card.safe {
+            border-color: var(--success-glow);
+        }
+        .action-card.safe:hover {
+            border-color: var(--success);
+            box-shadow: 0 4px 15px var(--success-glow);
+        }
+        .action-card.safe .action-icon {
+            color: var(--success);
+            background-color: var(--success-glow);
+        }
+
+        .action-card.danger {
+            border-color: var(--danger-glow);
+        }
+        .action-card.danger:hover {
+            border-color: var(--danger);
+            box-shadow: 0 4px 15px var(--danger-glow);
+        }
+        .action-card.danger .action-icon {
+            color: var(--danger);
+            background-color: var(--danger-glow);
+        }
+
+        .action-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .action-info h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.15rem;
+        }
+
+        .action-info p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.3;
+        }
+
+        /* Detail Panel Card */
+        .detail-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem 2rem;
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            box-shadow: var(--card-shadow);
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .detail-badge {
+            background-color: var(--primary-glow);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            align-self: flex-start;
+            white-space: nowrap;
+        }
+
+        .detail-content h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-content p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        /* Footer info */
+        footer {
+            margin-top: auto;
+            padding: 2rem 0;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            max-width: 600px;
+        }
+        
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        /* Utility classes */
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Print styling for clean screenshot */
+        @media print {
+            body {
+                background: white;
+                color: black;
+                padding: 0;
+            }
+            .controls, footer, .detail-panel, .btn {
+                display: none !important;
+            }
+            .diagram-wrapper {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                background: white;
+            }
+            .step-node {
+                background: white;
+                border-color: #cbd5e1;
+                color: black;
+            }
+            .icon-wrapper {
+                background: #f1f5f9;
+                color: #2563eb;
+                border-color: #e2e8f0;
+            }
+            .action-card {
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Skema Alur Sistem Phishing Guard</h1>
+        <p>Penjelasan sederhana cara kerja sistem deteksi phishing real-time Anda untuk proposal/laporan skripsi.</p>
+    </header>
+
+    <div class="controls">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchMode('simple')">Skema Sederhana (Orang Awam)</button>
+            <button class="tab-btn" onclick="switchMode('technical')">Skema Teknis (Sidang/Skripsi)</button>
+        </div>
+        <div class="action-buttons">
+            <button class="btn" onclick="toggleTheme()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                <span id="theme-text">Mode Terang</span>
+            </button>
+            <button class="btn" onclick="window.print()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Cetak / Simpan PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- DIAGRAM CONTAINER -->
+    <div class="diagram-wrapper" id="diagram-area">
+        
+        <!-- ================= SIMPLE FLOW ================= -->
+        <div class="flow-container" id="simple-flow">
+            
+            <!-- Step 1: Input -->
+            <div class="step-node active-step" onclick="showDetail('simple-1', this)">
+                <div class="step-badge">Tahap 1</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                </div>
+                <h3 class="step-title">Akses Website</h3>
+                <p class="step-desc">Pengguna memasukkan alamat website (URL) di Google Chrome.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 2: Local Extension Scan -->
+            <div class="step-node" onclick="showDetail('simple-2', this)">
+                <div class="step-badge">Tahap 2</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </div>
+                <h3 class="step-title">Analisis Lokal (Ekstensi)</h3>
+                <p class="step-desc">Ekstensi memeriksa URL secara instan di komputer pengguna untuk deteksi cepat.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 3: Cloud AI Prediction -->
+            <div class="step-node" onclick="showDetail('simple-3', this)">
+                <div class="step-badge">Tahap 3</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="M4.93 4.93l1.41 1.41"></path><path d="M17.66 17.66l1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="M6.34 17.66l-1.41 1.41"></path><path d="M19.07 4.93l-1.41 1.41"></path><path d="M22 22H2"></path></svg>
+                </div>
+                <h3 class="step-title">Analisis AI Server</h3>
+                <p class="step-desc">URL dikirim ke Cloud Server untuk diperiksa dengan AI canggih dan database phishing.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 4: Decision & Action (Branching) -->
+            <div class="branch-node">
+                <div class="decision-badge">TINDAKAN OTOMATIS</div>
+                
+                <!-- Safe Action -->
+                <div class="action-card safe" onclick="showDetail('simple-4a', this)">
+                    <div class="action-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="action-info">
+                        <h4>Situs Aman 🟢</h4>
+                        <p>Pengguna diizinkan masuk dan browsing berjalan normal.</p>
+                    </div>
+                </div>
+
+                <!-- Phishing Action -->
+                <div class="action-card danger" onclick="showDetail('simple-4b', this)">
+                    <div class="action-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    </div>
+                    <div class="action-info">
+                        <h4>Situs Phishing 🔴</h4>
+                        <p>Akses langsung diblokir dan muncul layar peringatan merah.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= TECHNICAL FLOW ================= -->
+        <div class="flow-container hidden" id="technical-flow">
+            
+            <!-- Step 1: Input URL -->
+            <div class="step-node active-step" onclick="showDetail('tech-1', this)">
+                <div class="step-badge">1. Trigger</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                </div>
+                <h3 class="step-title">Chrome Tab Navigation</h3>
+                <p class="step-desc">Pengguna mengunjungi URL di tab browser. Script <code style="color:var(--primary)">content.js</code> membaca alamat URL saat dimuat.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 2: Local Rule Engine -->
+            <div class="step-node" onclick="showDetail('tech-2', this)">
+                <div class="step-badge">2. Local Analysis</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+                </div>
+                <h3 class="step-title">Local Rules Engine</h3>
+                <p class="step-desc">Script <code style="color:var(--primary)">utils.js</code> memeriksa: Trusted Domains, kata kunci sensitif, status HTTPS, panjang URL, dan <strong>Serangan Cyrillic (Homoglyph)</strong>.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 3: API Request -->
+            <div class="step-node" onclick="showDetail('tech-3', this)">
+                <div class="step-badge">3. API Request</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+                </div>
+                <h3 class="step-title">Flask Backend API</h3>
+                <p class="step-desc"><code style="color:var(--primary)">background.js</code> mengirim request ke endpoint <code style="color:var(--primary)">/report/scan</code> menggunakan REST API.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 4: Server Model ML & DB -->
+            <div class="step-node" onclick="showDetail('tech-4', this)">
+                <div class="step-badge">4. AI & DB Check</div>
+                <div class="icon-wrapper">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
+                </div>
+                <h3 class="step-title">XGBoost & MongoDB</h3>
+                <p class="step-desc">Flask memvalidasi ke database blacklist <strong>MongoDB</strong> dan memprediksi dengan model <strong>Hybrid XGBoost Phishing Classifier</strong>.</p>
+            </div>
+
+            <!-- Connector -->
+            <div class="arrow-connector">➔</div>
+
+            <!-- Step 5: Output Action -->
+            <div class="branch-node">
+                <div class="decision-badge">DECISION (RISK >= 5)</div>
+                
+                <!-- Safe Action -->
+                <div class="action-card safe" onclick="showDetail('tech-5a', this)">
+                    <div class="action-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                    <div class="action-info">
+                        <h4>Akses Diizinkan</h4>
+                        <p>URL berstatus Aman. Tab browser tetap terbuka.</p>
+                    </div>
+                </div>
+
+                <!-- Phishing Action -->
+                <div class="action-card danger" onclick="showDetail('tech-5b', this)">
+                    <div class="action-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><octagon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></octagon><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    </div>
+                    <div class="action-info">
+                        <h4>Blokir & Log Riwayat</h4>
+                        <p>Redirect ke <code style="color:var(--danger)">blocked.html</code> & simpan riwayat scan ke database MongoDB via API <code style="color:var(--primary)">/history</code>.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- DETAIL CARD PANEL -->
+    <div class="detail-panel" id="detail-panel">
+        <div class="detail-badge" id="detail-stage-badge">Tahap 1</div>
+        <div class="detail-content">
+            <h3 id="detail-title">Akses Website</h3>
+            <p id="detail-text">Alur dimulai ketika pengguna mengetikkan URL (misalnya: <code>www.google.com</code> atau website lainnya) pada alamat bar Google Chrome, atau ketika mengeklik tautan yang ada pada email, obrolan, atau halaman web lainnya.</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>Phishing Guard System Architecture Design &copy; 2026. Buka file ini di Chrome untuk presentasi visual.</p>
+    </footer>
+
+    <script>
+        // Database detail konten diagram
+        const detailsData = {
+            // Simple Flow Details
+            'simple-1': {
+                badge: 'Tahap 1',
+                title: 'Akses Website (Pengguna)',
+                text: 'Pengguna berselancar di internet menggunakan browser Google Chrome dan membuka suatu halaman website. Halaman ini mungkin aman atau berbahaya (phishing).'
+            },
+            'simple-2': {
+                badge: 'Tahap 2',
+                title: 'Analisis Cepat (Ekstensi Lokal)',
+                text: 'Sebelum mengirim data ke mana pun, ekstensi Phishing Guard secara lokal memeriksa URL tersebut secara instan di browser. Ekstensi memeriksa format penulisan HTTPS, mendeteksi apakah ada kata kunci penipuan, atau mendeteksi serangan Homoglyph (palsu visual) di mana huruf Latin disamarkan dengan huruf Cyrillic.'
+            },
+            'simple-3': {
+                badge: 'Tahap 3',
+                title: 'Analisis Cerdas (AI & Cloud Database)',
+                text: 'Ekstensi secara otomatis mengirimkan data URL tersebut ke Server pusat. Di server, sistem kecerdasan buatan (Machine Learning XGBoost) dan basis data (MongoDB) akan membandingkan serta menganalisis pola URL secara mendalam untuk menentukan potensi bahaya penipuan secara akurat.'
+            },
+            'simple-4a': {
+                badge: 'Tindakan 🟢',
+                title: 'Akses Diizinkan (Situs Aman)',
+                text: 'Jika hasil kombinasi pemeriksaan lokal dan AI Server menyatakan situs tersebut aman, pengguna tidak akan diganggu dan dapat melanjutkan aktivitas browsing mereka dengan tenang.'
+            },
+            'simple-4b': {
+                badge: 'Tindakan 🔴',
+                title: 'Pemblokiran Instan (Situs Phishing)',
+                text: 'Jika terbukti berbahaya, ekstensi akan memotong navigasi secara instan, mengganti halaman dengan layar peringatan bahaya berwarna merah cerah, dan merekam peristiwa tersebut demi perlindungan di masa depan.'
+            },
+            
+            // Technical Flow Details
+            'tech-1': {
+                badge: '1. Trigger',
+                title: 'Navigation & Content Script',
+                text: 'Saat tab dimuat atau history berpindah, content script (<code>content.js</code>) mengambil URL lengkap (href) dan nama host (hostname). Script ini mengecek status ekstensi dan mengecek local bypass key di <code>chrome.storage.local</code>.'
+            },
+            'tech-2': {
+                badge: '2. Local Check',
+                title: 'Rules Engine & Cyrillic Check (utils.js)',
+                text: 'Ekstensi memproses aturan regex lokal. Poin terpenting adalah pendeteksian <strong>Homoglyph Attack</strong> melalui pencocokan Unicode karakter Cyrillic (seperti <code>а, е, о, р</code>) dan format Punycode (<code>xn--</code>). Skoring lokal dikalkulasi untuk memberikan respon instan.'
+            },
+            'tech-3': {
+                badge: '3. API Request',
+                title: 'Message Passing & Server Sync (background.js)',
+                text: 'Content script mengirim data via message passing ke <code>background.js</code>. Background service worker melakukan fetch HTTP POST request ke server lokal Python (<code>http://127.0.0.1:5000/report/scan</code>) agar terhindar dari CORS policy.'
+            },
+            'tech-4': {
+                badge: '4. Backend',
+                title: 'Model Hybrid XGBoost & MongoDB Verification',
+                text: 'Server Flask (<code>ReportController.py</code>) pertama memeriksa MongoDB database jika URL ada dalam daftar blacklist permanen. Jika tidak, server mengekstrak fitur struktural URL (panjang, simbol, subdomain) dan mengumpankannya ke model ML Pipeline (<code>hybrid_xgboost_phishing.joblib</code>) untuk memprediksi klasifikasi (Safe / Phishing) dan probabilitasnya.'
+            },
+            'tech-5a': {
+                badge: 'Tindakan 🟢',
+                title: 'Safe Output & Navigation Continuance',
+                text: 'Jika total skor risiko gabungan (local + ML) &lt; 5, status URL bernilai Aman. Browser tidak melakukan intervensi, membiarkan situs selesai dimuat seutuhnya.'
+            },
+            'tech-5b': {
+                badge: 'Tindakan 🔴',
+                title: 'Redirection to blocked.html & Save Log History',
+                text: 'Jika skor &gt;= 5, ekstensi menghentikan loading halaman (<code>window.stop()</code>) dan mengalihkan navigasi ke <code>blocked.html</code>. Di saat yang sama, ekstensi mengirimkan log deteksi secara asynchronous ke API server <code>/history</code> untuk disimpan ke koleksi MongoDB.'
+            }
+        };
+
+        // Switch Mode (Simple vs Technical)
+        function switchMode(mode) {
+            const simpleBtn = document.querySelectorAll('.tab-btn')[0];
+            const techBtn = document.querySelectorAll('.tab-btn')[1];
+            const simpleFlow = document.getElementById('simple-flow');
+            const techFlow = document.getElementById('technical-flow');
+            
+            // Reset active step nodes
+            document.querySelectorAll('.step-node, .action-card').forEach(n => n.classList.remove('active-step'));
+            
+            if (mode === 'simple') {
+                simpleBtn.classList.add('active');
+                techBtn.classList.remove('active');
+                simpleFlow.classList.remove('hidden');
+                techFlow.classList.add('hidden');
+                
+                // Set first simple step active
+                const firstNode = simpleFlow.querySelector('.step-node');
+                firstNode.classList.add('active-step');
+                showDetail('simple-1', firstNode);
+            } else {
+                simpleBtn.classList.remove('active');
+                techBtn.classList.add('active');
+                simpleFlow.classList.add('hidden');
+                techFlow.classList.remove('hidden');
+                
+                // Set first technical step active
+                const firstNode = techFlow.querySelector('.step-node');
+                firstNode.classList.add('active-step');
+                showDetail('tech-1', firstNode);
+            }
+        }
+
+        // Show Details Panel
+        function showDetail(key, element) {
+            // Remove active style from other siblings
+            const parent = element.closest('.flow-container');
+            parent.querySelectorAll('.step-node, .action-card').forEach(node => {
+                node.classList.remove('active-step');
+            });
+            
+            // Add active class to clicked element
+            element.classList.add('active-step');
+            
+            // Update details content
+            const data = detailsData[key];
+            if (data) {
+                const badge = document.getElementById('detail-stage-badge');
+                const title = document.getElementById('detail-title');
+                const text = document.getElementById('detail-text');
+                
+                badge.innerText = data.badge;
+                title.innerText = data.title;
+                text.innerHTML = data.text;
+                
+                // Style badge color based on type
+                if (data.badge.includes('🟢')) {
+                    badge.style.backgroundColor = 'var(--success-glow)';
+                    badge.style.color = 'var(--success)';
+                    badge.style.borderColor = 'var(--success)';
+                } else if (data.badge.includes('🔴')) {
+                    badge.style.backgroundColor = 'var(--danger-glow)';
+                    badge.style.color = 'var(--danger)';
+                    badge.style.borderColor = 'var(--danger)';
+                } else {
+                    badge.style.backgroundColor = 'var(--primary-glow)';
+                    badge.style.color = 'var(--primary)';
+                    badge.style.borderColor = 'var(--primary)';
+                }
+            }
+        }
+
+        // Toggle Dark/Light Theme
+        function toggleTheme() {
+            const body = document.body;
+            const themeText = document.getElementById('theme-text');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.classList.contains('light-theme')) {
+                body.classList.remove('light-theme');
+                themeText.innerText = 'Mode Terang';
+                themeIcon.innerHTML = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>';
+            } else {
+                body.classList.add('light-theme');
+                themeText.innerText = 'Mode Gelap';
+                themeIcon.innerHTML = '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>';
+            }
+        }
+    </script>
+</body>
+</html>

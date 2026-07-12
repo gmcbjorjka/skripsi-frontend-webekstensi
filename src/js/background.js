@@ -1,5 +1,7 @@
 // Background Service Worker
 
+const BACKEND_URL = "https://api.atlass.my.id";
+
 // Initialize state on extension install/update
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.set({
@@ -36,7 +38,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === "scanUrl") {
-    fetch("http://127.0.0.1:5000/report/scan", {
+    fetch(`${BACKEND_URL}/report/scan`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -60,7 +62,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         return;
       }
       
-      fetch("http://127.0.0.1:5000/history", {
+      fetch(`${BACKEND_URL}/history`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

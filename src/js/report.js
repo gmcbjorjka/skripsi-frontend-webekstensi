@@ -1,4 +1,6 @@
 // Report Controller
+const BACKEND_URL = "https://api.atlass.my.id";
+
 class ReportController {
   constructor() {
     this.elements = {
@@ -138,7 +140,7 @@ class ReportController {
 
       // Send report to backend
       try {
-        const response = await fetch("http://127.0.0.1:5000/report/submit", {
+        const response = await fetch(`${BACKEND_URL}/report/submit`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

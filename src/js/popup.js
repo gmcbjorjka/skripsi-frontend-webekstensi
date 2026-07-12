@@ -1,4 +1,6 @@
 // Popup Controller
+const BACKEND_URL = "https://api.atlass.my.id";
+
 class PopupController {
   constructor() {
     this.elements = {
@@ -52,6 +54,10 @@ class PopupController {
       loginBackBtn: document.getElementById("loginBackBtn"),
       registerBackBtn: document.getElementById("registerBackBtn"),
       googleLoginBtn: document.getElementById("googleLoginBtn"),
+      // Maintenance and announcement elements
+      maintenanceView: document.getElementById("maintenanceView"),
+      maintenanceMessage: document.getElementById("maintenanceMessage"),
+      announcementBanner: document.getElementById("announcementBanner")
     };
 
     this.isExpanded = false;
@@ -129,7 +135,7 @@ class PopupController {
     }
     if (this.elements.googleLoginBtn) {
       this.elements.googleLoginBtn.addEventListener("click", () => {
-        chrome.tabs.create({ url: "http://127.0.0.1:5000/login/google?source=extension" });
+        chrome.tabs.create({ url: `${BACKEND_URL}/login/google?source=extension` });
       });
     }
 
@@ -166,34 +172,127 @@ class PopupController {
     // Initial UI update
     this.updateUI(stateManager.getState());
 
+    // Load dynamic extension configs
+    this.loadExtensionConfig();
+
     // Check user auth session
     this.checkAuth();
   }
 
-  async checkAuth() {
+  async getChromeProfile() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(["userToken", "userName", "userEmail"], (result) => {
-        if (result.userToken) {
+      try {
+        chrome.identity.getProfileUserInfo({ accountStatus: "ANY" }, (userInfo) => {
+          if (chrome.runtime.lastError || !userInfo || !userInfo.email) {
+            // fallback
+            try {
+              chrome.identity.getProfileUserInfo((userInfoFallback) => {
+                if (chrome.runtime.lastError || !userInfoFallback || !userInfoFallback.email) {
+                  resolve(null);
+                } else {
+                  resolve(userInfoFallback);
+                }
+              });
+            } catch (err) {
+              resolve(null);
+            }
+          } else {
+            resolve(userInfo);
+          }
+        });
+      } catch (e) {
+        try {
+          chrome.identity.getProfileUserInfo((userInfoFallback) => {
+            if (chrome.runtime.lastError || !userInfoFallback || !userInfoFallback.email) {
+              resolve(null);
+            } else {
+              resolve(userInfoFallback);
+            }
+          });
+        } catch (err) {
+          resolve(null);
+        }
+      }
+    });
+  }
+
+  async checkAuth() {
+    try {
+      const profile = await this.getChromeProfile();
+      if (profile && profile.email) {
+        // User logged into Chrome
+        const email = profile.email;
+        const name = email.split('@')[0];
+
+        // Check if token already exists for this email
+        const localData = await new Promise((resolve) => {
+          chrome.storage.local.get(["userToken", "userName", "userEmail"], (res) => resolve(res));
+        });
+
+        if (localData.userToken && localData.userEmail === email) {
           this.user = {
-            token: result.userToken,
-            name: result.userName,
-            email: result.userEmail
+            token: localData.userToken,
+            name: localData.userName,
+            email: localData.userEmail
           };
           this.renderUserBar();
           this.showView("main");
-          this.migrateGuestLogs(result.userEmail);
-        } else {
-          this.user = null;
-          if (this.elements.userInfoBar) {
-            this.elements.userInfoBar.style.display = "none";
-          }
-          // Jika belum login, tampilkan halaman login terlebih dahulu
-          this.showView("login");
+          this.migrateGuestLogs(email);
           this.loadLogs();
+        } else {
+          // Perform background authentication with production backend
+          const response = await fetch(`${BACKEND_URL}/user/chrome-auth`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email: email, nama: name })
+          });
+
+          const result = await response.json();
+          if (response.ok && result.success && result.data) {
+            const userData = result.data;
+            await new Promise((resolve) => {
+              chrome.storage.local.set({
+                userToken: userData.token,
+                userName: userData.nama,
+                userEmail: userData.email,
+                userRole: userData.role
+              }, resolve);
+            });
+
+            this.user = {
+              token: userData.token,
+              name: userData.nama,
+              email: userData.email
+            };
+            this.renderUserBar();
+            this.showView("main");
+            this.migrateGuestLogs(email);
+            this.loadLogs();
+          } else {
+            console.error("Chrome automatic auth failed:", result.message);
+            this.useGuestMode();
+          }
         }
-        resolve();
-      });
-    });
+      } else {
+        // Chrome not logged in (Guest mode)
+        this.useGuestMode();
+      }
+    } catch (error) {
+      console.error("Authentication check error:", error);
+      this.useGuestMode();
+    }
+  }
+
+  useGuestMode() {
+    this.user = null;
+    if (this.elements.userInfoBar) {
+      this.elements.userInfoBar.style.display = "none";
+    }
+    this.renderUserBar();
+    this.showView("main");
+    this.loadLogs();
   }
 
   showView(viewName) {
@@ -201,6 +300,9 @@ class PopupController {
     this.elements.loginView.style.display = "none";
     this.elements.registerView.style.display = "none";
     this.elements.mainPopup.style.display = "none";
+    if (this.elements.maintenanceView) {
+      this.elements.maintenanceView.style.display = "none";
+    }
 
     if (viewName === "login") {
       this.elements.loginView.style.display = "block";
@@ -213,6 +315,11 @@ class PopupController {
       if (this.isExpanded) {
         document.body.classList.add("expanded");
       }
+    } else if (viewName === "maintenance") {
+      if (this.elements.maintenanceView) {
+        this.elements.maintenanceView.style.display = "block";
+      }
+      document.body.classList.remove("expanded");
     }
   }
 
@@ -229,33 +336,15 @@ class PopupController {
               <span class="drawer-user-name">${this.user.name}</span>
               <span class="drawer-user-email">${this.user.email}</span>
             </div>
-            <button id="drawerLogoutBtn" class="drawer-logout-btn" title="Keluar">
-              <span>↩</span>
-            </button>
+            <span class="chrome-badge" style="font-size: 10px; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 2px 6px; border-radius: 4px; font-weight: 500; align-self: center;">Chrome</span>
           </div>
         `;
-        
-        const logoutBtn = document.getElementById("drawerLogoutBtn");
-        if (logoutBtn) {
-          logoutBtn.addEventListener("click", () => {
-            this.closeDrawer();
-            this.handleLogout();
-          });
-        }
       } else {
         userSection.innerHTML = `
-          <div id="drawerLoginPrompt" class="drawer-login-prompt">
-            <span>🔑 Masuk / Daftar Akun</span>
+          <div class="drawer-login-prompt" style="cursor: default; opacity: 0.85;">
+            <span>👤 Mode Tamu (Guest)</span>
           </div>
         `;
-        
-        const loginPrompt = document.getElementById("drawerLoginPrompt");
-        if (loginPrompt) {
-          loginPrompt.addEventListener("click", () => {
-            this.closeDrawer();
-            this.showView("login");
-          });
-        }
       }
     }
 
@@ -264,6 +353,9 @@ class PopupController {
       this.elements.userEmail.textContent = this.user.email;
       this.elements.userAvatar.textContent = avatarChar;
       this.elements.userInfoBar.style.display = "flex";
+      if (this.elements.logoutBtn) {
+        this.elements.logoutBtn.style.display = "none";
+      }
     } else {
       if (this.elements.userInfoBar) {
         this.elements.userInfoBar.style.display = "none";
@@ -283,7 +375,7 @@ class PopupController {
     btn.innerHTML = '<span class="loading"></span>';
 
     try {
-      const response = await fetch("http://127.0.0.1:5000/user/login", {
+      const response = await fetch(`${BACKEND_URL}/user/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -355,7 +447,7 @@ class PopupController {
       formData.append("password", password);
       formData.append("role", "3");
 
-      const response = await fetch("http://127.0.0.1:5000/user/register", {
+      const response = await fetch(`${BACKEND_URL}/user/register`, {
         method: "POST",
         body: formData
       });
@@ -412,7 +504,7 @@ class PopupController {
 
     // Save to server if authenticated
     if (this.user && this.user.token) {
-      fetch("http://127.0.0.1:5000/history", {
+      fetch(`${BACKEND_URL}/history`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -464,7 +556,7 @@ class PopupController {
 
     // If authenticated, load from backend DB 'riwayat' table
     if (this.user && this.user.token) {
-      fetch("http://127.0.0.1:5000/history", {
+      fetch(`${BACKEND_URL}/history`, {
         method: "GET",
         headers: {
           "Authorization": `Bearer ${this.user.token}`
@@ -574,7 +666,7 @@ class PopupController {
       const logKey = `phishingScanLogs_${email}`;
       
       if (this.user && this.user.token) {
-        fetch("http://127.0.0.1:5000/history", {
+        fetch(`${BACKEND_URL}/history`, {
           method: "DELETE",
           headers: {
             "Authorization": `Bearer ${this.user.token}`
@@ -838,6 +930,70 @@ class PopupController {
 
     this.elements.resultContainer.innerHTML = html;
     this.elements.resultContainer.style.display = "block";
+  }
+
+  async loadExtensionConfig() {
+    try {
+      const res = await fetch(`${BACKEND_URL}/extension/config`);
+      const result = await res.json();
+      
+      if (result.success && result.data) {
+        const config = result.data;
+        
+        // Simpan ke storage local agar dibaca oleh utils/background
+        chrome.storage.local.set({ extensionConfig: config });
+        
+        // Cek maintenance mode
+        if (config.maintenance_mode) {
+          if (this.elements.maintenanceMessage) {
+            this.elements.maintenanceMessage.textContent = config.maintenance_message || "Sistem sedang dalam pemeliharaan.";
+          }
+          this.showView("maintenance");
+          return;
+        }
+        
+        // Cek nama aplikasi dinamis
+        if (config.app_name) {
+          // Update popup header
+          const mainTitle = document.querySelector(".header-content h1");
+          if (mainTitle) mainTitle.textContent = config.app_name;
+          
+          const loginTitle = document.querySelector("#loginView .auth-logo h2");
+          if (loginTitle) loginTitle.textContent = config.app_name;
+          
+          const regTitle = document.querySelector("#registerView .auth-logo h2");
+          if (regTitle) regTitle.textContent = config.app_name;
+        }
+        
+        // Cek kustom logo dinamis
+        if (config.app_logo_url) {
+          const logos = document.querySelectorAll(".logo-img");
+          logos.forEach(img => {
+            img.src = config.app_logo_url;
+          });
+        }
+        
+        // Cek pengumuman banner
+        if (config.announcement && this.elements.announcementBanner) {
+          this.elements.announcementBanner.textContent = "📢 " + config.announcement;
+          this.elements.announcementBanner.style.display = "block";
+        } else if (this.elements.announcementBanner) {
+          this.elements.announcementBanner.style.display = "none";
+        }
+      }
+    } catch (err) {
+      console.warn("Gagal memuat konfigurasi ekstensi dari backend:", err);
+      // Fallback: baca dari local storage jika offline
+      chrome.storage.local.get(["extensionConfig"], (resData) => {
+        const config = resData.extensionConfig;
+        if (config && config.maintenance_mode) {
+          if (this.elements.maintenanceMessage) {
+            this.elements.maintenanceMessage.textContent = config.maintenance_message || "Sistem sedang dalam pemeliharaan (Offline).";
+          }
+          this.showView("maintenance");
+        }
+      });
+    }
   }
 }
 

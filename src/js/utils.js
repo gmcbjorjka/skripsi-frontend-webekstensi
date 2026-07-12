@@ -43,7 +43,8 @@ class PhishingDetectionUtils {
     "mozilla.org",
     "chrome.google.com",
     "localhost",
-    "127.0.0.1"
+    "127.0.0.1",
+    "api.atlass.my.id"
   ];
 
   /**
@@ -53,6 +54,27 @@ class PhishingDetectionUtils {
    */
   static async detectPhishing(url) {
     try {
+      // Check maintenance mode from local storage cache
+      const config = await new Promise((resolve) => {
+        chrome.storage.local.get(["extensionConfig"], (result) => {
+          resolve(result.extensionConfig);
+        });
+      });
+      
+      if (config && config.maintenance_mode) {
+        return {
+          status: "success",
+          message: "⚙️ PEMELIHARAAN SISTEM",
+          riskLevel: "MAINTENANCE",
+          riskScore: 0,
+          details: ["Server sedang dalam pemeliharaan berkala. Pemindaian otomatis dinonaktifkan sementara."],
+          url: this.truncateUrl(url),
+          domain: new URL(url).hostname,
+          protocol: new URL(url).protocol.replace(":", ""),
+          cyrillicChars: []
+        };
+      }
+
       const urlObj = new URL(url);
       const host = urlObj.hostname.toLowerCase();
       const pathname = urlObj.pathname.toLowerCase();

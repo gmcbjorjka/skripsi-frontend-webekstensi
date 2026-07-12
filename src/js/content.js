@@ -12,7 +12,7 @@ async function checkPageOnLoad() {
   console.log("🔍 [Phishing Guard] Current URL:", currentUrl);
 
   // 0. CEK JIKA INI HALAMAN SUKSES OAUTH GOOGLE
-  if (hostname === "127.0.0.1" || hostname === "localhost" || hostname.includes("127.0.0.1")) {
+  if (hostname === "api.atlass.my.id" || hostname === "127.0.0.1" || hostname === "localhost" || hostname.includes("127.0.0.1")) {
     const authDataEl = document.getElementById("auth-data");
     if (authDataEl) {
       console.log("🔑 [Phishing Guard] Menemukan data OAuth Google. Menyimpan kredensial...");
