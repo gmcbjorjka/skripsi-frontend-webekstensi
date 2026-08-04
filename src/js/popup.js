@@ -488,7 +488,7 @@ class PopupController {
   }
 
   addLog(url, result) {
-    const isPhishing = result.status === "danger" || result.status === "warning" || result.status === "caution" || result.riskScore >= 1;
+    const isPhishing = result.status === "danger" || result.status === "warning";
     const resultLabel = isPhishing ? "Phishing" : "Safe";
 
     const email = (this.user && this.user.email) ? this.user.email : "guest";
@@ -634,9 +634,22 @@ class PopupController {
     
     let html = "";
     logs.forEach((log) => {
-      const isPhishing = log.status === "danger" || log.status === "warning" || log.status === "caution" || log.riskScore >= 1;
-      const statusClass = isPhishing ? "phishing" : "safe";
-      const statusText = isPhishing ? "Phishing" : "Aman";
+      let statusClass = "safe";
+      let statusText = "Aman";
+      
+      const score = typeof log.riskScore === 'number' ? log.riskScore : parseFloat(log.riskScore) || 0;
+      const status = log.status || (score >= 5 ? "danger" : (score >= 3 ? "warning" : (score >= 1 ? "caution" : "success")));
+      
+      if (status === "danger" || status === "phishing") {
+        statusClass = "phishing";
+        statusText = "Phishing";
+      } else if (status === "warning") {
+        statusClass = "warning";
+        statusText = "Peringatan";
+      } else if (status === "caution") {
+        statusClass = "caution";
+        statusText = "Hati-hati";
+      }
       
       const dateObj = new Date(log.timestamp);
       const dateStr = dateObj.toLocaleString("id-ID", {

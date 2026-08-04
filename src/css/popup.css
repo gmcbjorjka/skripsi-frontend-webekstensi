@@ -953,6 +953,14 @@ h1 {
   border-left-color: #ef4444;
 }
 
+.log-item.warning {
+  border-left-color: #f97316;
+}
+
+.log-item.caution {
+  border-left-color: #eab308;
+}
+
 .log-item.safe {
   border-left-color: #10b981;
 }
@@ -987,6 +995,14 @@ h1 {
 
 .log-status.phishing {
   color: #ef4444;
+}
+
+.log-status.warning {
+  color: #f97316;
+}
+
+.log-status.caution {
+  color: #eab308;
 }
 
 .log-status.safe {
