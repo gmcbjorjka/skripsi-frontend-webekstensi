@@ -44,7 +44,12 @@ class PhishingDetectionUtils {
     "chrome.google.com",
     "localhost",
     "127.0.0.1",
-    "api.atlass.my.id"
+    "api.atlass.my.id",
+    "bing.com",
+    "yahoo.com",
+    "duckduckgo.com",
+    "baidu.com",
+    "yandex.com"
   ];
 
   /**
