@@ -4,13 +4,13 @@
  * Berkomunikasi dengan backend Flask di /cyrillic/analyze
  */
 
-const BACKEND_URL = 'https://api.atlass.my.id';
+var BACKEND_URL = (typeof window !== "undefined" && window.BACKEND_URL) ? window.BACKEND_URL : "https://api.atlass.my.id";
 
 class CyrillicDecoder {
   constructor() {
     // Elemen DOM
-    this.inputTA   = document.getElementById('cyrillicInput');
-    this.outputTA  = document.getElementById('cyrillicOutput');
+    this.inputTA          = document.getElementById('cyrillicInput');
+    this.outputTA         = document.getElementById('cyrillicOutput');
     this.analyzeBtn       = document.getElementById('analyzeBtn');
     this.analyzeBtnText   = document.getElementById('analyzeBtnText');
     this.analyzeBtnLoader = document.getElementById('analyzeBtnLoader');
@@ -19,18 +19,18 @@ class CyrillicDecoder {
     this.punycodeOutput   = document.getElementById('punycodeOutput');
     this.copyPunycodeBtn  = document.getElementById('copyPunycodeBtn');
     this.pasteUrlBtn      = document.getElementById('pasteUrlBtn');
-    this.backBtn          = document.getElementById('backBtn');
+    this.backBtn          = document.getElementById('cyrillicBackBtn') || document.getElementById('backBtn');
     this.outputHint       = document.getElementById('outputHint');
-    this.resultPanel      = document.getElementById('resultPanel');
-    this.statusBadge      = document.getElementById('statusBadge');
+    this.resultPanel      = document.getElementById('cyrillicResultPanel') || document.getElementById('resultPanel');
+    this.statusBadge      = document.getElementById('cyrillicStatusBadge') || document.getElementById('statusBadge');
     this.charTableWrap    = document.getElementById('charTableWrap');
     this.charTableBody    = document.getElementById('charTableBody');
     this.cyrillicCount    = document.getElementById('cyrillicCount');
     this.allCharsDetails  = document.getElementById('allCharsDetails');
     this.charPills        = document.getElementById('charPills');
     this.totalCount       = document.getElementById('totalCount');
-    this.errorPanel       = document.getElementById('errorPanel');
-    this.errorText        = document.getElementById('errorText');
+    this.errorPanel       = document.getElementById('cyrillicErrorPanel') || document.getElementById('errorPanel');
+    this.errorText        = document.getElementById('cyrillicErrorText') || document.getElementById('errorText');
     this.punycodeWrap     = document.getElementById('punycodeWrap');
     this.punycodeDecoded  = document.getElementById('punycodeDecoded');
     this.laporBtn         = document.getElementById('laporCyrillicBtn');
@@ -52,7 +52,7 @@ class CyrillicDecoder {
     if (this.copyPunycodeBtn) {
       this.copyPunycodeBtn.addEventListener('click', () => this._copyToClipboard(this.punycodeOutput.value, this.copyPunycodeBtn));
     }
-    this.pasteUrlBtn.addEventListener('click', () => this._pasteActiveTab());
+    if (this.pasteUrlBtn) this.pasteUrlBtn.addEventListener('click', () => this._pasteActiveTab());
     if (this.backBtn) this.backBtn.addEventListener('click', () => this._goBack());
 
     // Analisis otomatis saat user berhenti mengetik (debounce 600ms)
@@ -84,7 +84,11 @@ class CyrillicDecoder {
   /* ------------------------------------------------------------------ */
 
   _goBack() {
-    window.location.href = chrome.runtime.getURL("src/html/popup.html");
+    if (window.popupController && typeof window.popupController.showView === 'function') {
+      window.popupController.showView("main");
+    } else {
+      window.location.href = chrome.runtime.getURL("src/html/popup.html");
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -295,7 +299,11 @@ class CyrillicDecoder {
       if (this.laporBtn) {
         this.laporBtn.style.display = 'flex';
         this.laporBtn.onclick = () => {
-          window.location.href = "report.html?url=" + encodeURIComponent(data.input_text);
+          if (window.popupController && typeof window.popupController.openReportModal === 'function') {
+            window.popupController.openReportModal(data.input_text);
+          } else {
+            window.location.href = "report.html?url=" + encodeURIComponent(data.input_text);
+          }
         };
       }
     } else {

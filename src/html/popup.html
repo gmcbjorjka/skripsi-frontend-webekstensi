@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Phishing Detector</title>
   <link rel="stylesheet" href="../css/popup.css">
+  <link rel="stylesheet" href="../css/report.css">
+  <link rel="stylesheet" href="../css/cyrillic.css">
 </head>
 
 <body>
@@ -118,14 +120,16 @@
         <button id="menuToggleBtn" class="header-btn menu-btn" title="Buka Menu">
           <span>☰</span>
         </button>
-        <div class="header-content" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
-          <img src="/assets/icons/icon_300x300.png" alt="PhishGuard Logo" class="logo-img" style="height: 24px; width: 24px;">
-          <div style="text-align: left;">
-            <h1 style="margin: 0; font-size: 18px; line-height: 1.2;">Phishing Guard</h1>
-            <p class="subtitle" style="margin: 0; font-size: 9px; line-height: 1.2;">DETEKSI LINK MENCURIGAKAN</p>
+        <div class="header-content" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1;">
+          <img src="/assets/icons/icon_300x300.png" alt="PhishGuard Logo" class="logo-img" style="height: 24px; width: 24px; shrink: 0;">
+          <div style="text-align: left; min-width: 0;">
+            <h1 style="margin: 0; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Phishing Guard</h1>
+            <p class="subtitle" style="margin: 0; font-size: 9px; line-height: 1.2; letter-spacing: 0.5px; white-space: nowrap;">DETEKSI LINK MENCURIGAKAN</p>
           </div>
         </div>
-        <div style="width: 40px;"></div>
+        <button id="themeToggleBtn" class="header-btn theme-btn" title="Ubah Mode Terang/Gelap">
+          <span>☀️</span>
+        </button>
       </header>
 
       <!-- User Info Bar -->
@@ -183,116 +187,287 @@
   </div>
 
   <!-- Report Modal Popup -->
-  <div id="reportModal" class="report-modal" style="display: none;">
-    <div class="report-modal-content">
-      <div class="report-modal-header">
-        <h2>Lapor Link Phishing</h2>
-        <button id="reportCloseBtn" class="close-btn" title="Kembali ke Beranda">
+  <div id="reportModal" class="report-modal popup-view" style="display: none;">
+    <div class="container report-container">
+      <header>
+        <button id="reportCloseBtn" class="header-btn" title="Kembali ke Beranda">
           <span>←</span>
         </button>
+        <div class="header-content" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0;">
+          <img src="/assets/icons/icon_300x300.png" alt="PhishGuard Logo" class="logo-img" style="height: 24px; width: 24px; flex-shrink: 0;">
+          <div style="text-align: left; min-width: 0;">
+            <h1 style="margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Lapor Link Phishing</h1>
+            <p class="subtitle" style="margin: 0; font-size: 9px; line-height: 1.2; letter-spacing: 0.5px; white-space: nowrap;">LAPORKAN WEBSITE BERBAHAYA</p>
+          </div>
+        </div>
+        <button id="reportThemeBtn" class="header-btn theme-btn" title="Ubah Mode Terang/Gelap">
+          <span>☀️</span>
+        </button>
+      </header>
+
+      <!-- Instruction Section -->
+      <section class="instruction-section">
+        <p>Jika Anda menemukan link yang mencurigakan atau phishing, silakan laporkan di sini. Data Anda akan membantu kami melindungi pengguna lain.</p>
+      </section>
+
+      <!-- Form Section -->
+      <form id="reportForm" class="report-form">
+        <!-- URL Input -->
+        <div class="form-group">
+          <label for="suspiciousUrl">
+            <span class="label-text">Link yang Mencurigakan</span>
+            <span class="required">*</span>
+          </label>
+          <input 
+            type="url" 
+            id="suspiciousUrl" 
+            name="suspiciousUrl" 
+            placeholder="https://example.com"
+            required
+          >
+          <small class="form-hint">Masukkan URL lengkap yang ingin Anda laporkan</small>
+        </div>
+
+        <!-- Reason Selection -->
+        <div class="form-group">
+          <label for="reason">
+            <span class="label-text">Alasan Pelaporan</span>
+            <span class="required">*</span>
+          </label>
+          <select id="reason" name="reason" required>
+            <option value="">-- Pilih Alasan --</option>
+            <option value="phishing">Phishing (meniru website asli)</option>
+            <option value="malware">Malware (software berbahaya)</option>
+            <option value="scam">Scam (penipuan online)</option>
+            <option value="spam">Spam</option>
+            <option value="fake_product">Produk Palsu</option>
+            <option value="other">Lainnya</option>
+          </select>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description">
+            <span class="label-text">Deskripsi Detail (Opsional)</span>
+          </label>
+          <textarea 
+            id="description" 
+            name="description" 
+            rows="3"
+            placeholder="Berikan detail lebih lanjut..."
+            maxlength="300"
+          ></textarea>
+          <small class="form-hint">
+            <span id="charCount">0</span>/300 karakter
+          </small>
+        </div>
+
+        <!-- Email Contact -->
+        <div class="form-group">
+          <label for="email">
+            <span class="label-text">Email (Opsional)</span>
+          </label>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            placeholder="your@email.com"
+          >
+        </div>
+
+        <!-- Privacy Agreement -->
+        <div class="form-group checkbox-group">
+          <label for="agreement" class="checkbox-label">
+            <input type="checkbox" id="agreement" name="agreement" required>
+            <span>Saya setuju data saya digunakan untuk meningkatkan keamanan</span>
+          </label>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Kirim Laporan</button>
+          <button type="reset" class="btn btn-secondary">Reset</button>
+        </div>
+      </form>
+
+      <!-- Success Message -->
+      <div id="successMessage" class="success-message" style="display: none;">
+        <h3>✓ Laporan Berhasil Dikirim</h3>
+        <p>Terima kasih atas laporan Anda!</p>
       </div>
 
-      <div class="report-modal-body">
-        <!-- Instruction Section -->
-        <section class="instruction-section">
-          <p>Jika Anda menemukan link yang mencurigakan atau phishing, silakan laporkan di sini. Data Anda akan membantu kami melindungi pengguna lain.</p>
-        </section>
+      <!-- Error Message -->
+      <div id="errorMessage" class="error-message" style="display: none;">
+        <h3>✗ Terjadi Kesalahan</h3>
+        <p id="errorText"></p>
+      </div>
 
-        <!-- Form Section -->
-        <form id="reportForm" class="report-form">
-          <!-- URL Input -->
-          <div class="form-group">
-            <label for="suspiciousUrl">
-              <span class="label-text">Link yang Mencurigakan</span>
-              <span class="required">*</span>
-            </label>
-            <input 
-              type="url" 
-              id="suspiciousUrl" 
-              name="suspiciousUrl" 
-              placeholder="https://example.com"
-              required
-            >
-            <small class="form-hint">Masukkan URL lengkap yang ingin Anda laporkan</small>
+      <div class="footer-info">
+        <p>Phishing Guard &mdash; Privasi Anda dijaga. Email tidak dibagikan ke pihak ketiga.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cyrillic Decoder Modal Popup -->
+  <div id="cyrillicModal" class="cyrillic-modal popup-view" style="display: none;">
+    <div class="container cyrillic-container">
+      <!-- Header -->
+      <header>
+        <button id="cyrillicBackBtn" class="header-btn" title="Kembali ke Beranda">
+          <span>←</span>
+        </button>
+        <div class="header-content" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0;">
+          <img src="/assets/icons/icon_300x300.png" alt="PhishGuard Logo" class="logo-img" style="height: 24px; width: 24px; flex-shrink: 0;">
+          <div style="text-align: left; min-width: 0;">
+            <h1 style="margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cyrillic Decoder</h1>
+            <p class="subtitle" style="margin: 0; font-size: 9px; line-height: 1.2; letter-spacing: 0.5px; white-space: nowrap;">DETEKSI HOMOGLYPH CYRILLIC</p>
           </div>
+        </div>
+        <button id="cyrillicThemeBtn" class="header-btn theme-btn" title="Ubah Mode Terang/Gelap">
+          <span>☀️</span>
+        </button>
+      </header>
 
-          <!-- Reason Selection -->
-          <div class="form-group">
-            <label for="reason">
-              <span class="label-text">Alasan Pelaporan</span>
-              <span class="required">*</span>
-            </label>
-            <select id="reason" name="reason" required>
-              <option value="">-- Pilih Alasan --</option>
-              <option value="phishing">Phishing (meniru website asli)</option>
-              <option value="malware">Malware (software berbahaya)</option>
-              <option value="scam">Scam (penipuan online)</option>
-              <option value="spam">Spam</option>
-              <option value="fake_product">Produk Palsu</option>
-              <option value="other">Lainnya</option>
-            </select>
-          </div>
+      <!-- Info Banner -->
+      <div class="info-banner">
+        <span class="info-icon">🔍</span>
+        <p>
+          Huruf Cyrillic (е, о, а, р, с, х…) tampak identik dengan Latin tetapi memiliki
+          kode Unicode berbeda. Penipu menggunakannya untuk menyamarkan URL palsu.
+          Masukkan teks / URL di bawah untuk mengungkap karakter aslinya.
+        </p>
+      </div>
 
-          <!-- Description -->
-          <div class="form-group">
-            <label for="description">
-              <span class="label-text">Deskripsi Detail (Opsional)</span>
-            </label>
-            <textarea 
-              id="description" 
-              name="description" 
-              rows="3"
-              placeholder="Berikan detail lebih lanjut..."
-              maxlength="300"
+      <!-- Input / Output Section -->
+      <div class="decoder-section">
+        <!-- Input -->
+        <div class="field-group">
+          <label for="cyrillicInput" class="field-label">
+            <span class="label-icon">✏️</span>
+            <span>Teks / URL Input</span>
+          </label>
+          <div class="textarea-wrapper">
+            <textarea
+              id="cyrillicInput"
+              class="decoder-textarea"
+              placeholder="Masukkan teks atau URL yang mengandung karakter Cyrillic…"
+              rows="4"
+              spellcheck="false"
             ></textarea>
-            <small class="form-hint">
-              <span id="charCount">0</span>/300 karakter
-            </small>
+            <button id="clearInputBtn" class="clear-btn" title="Hapus">✕</button>
           </div>
-
-          <!-- Email Contact -->
-          <div class="form-group">
-            <label for="email">
-              <span class="label-text">Email (Opsional)</span>
-            </label>
-            <input 
-              type="email" 
-              id="email" 
-              name="email" 
-              placeholder="your@email.com"
-            >
-          </div>
-
-          <!-- Privacy Agreement -->
-          <div class="form-group checkbox-group">
-            <label for="agreement" class="checkbox-label">
-              <input type="checkbox" id="agreement" name="agreement" required>
-              <span>Saya setuju data saya digunakan untuk meningkatkan keamanan</span>
-            </label>
-          </div>
-
-          <!-- Submit Button -->
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Kirim Laporan</button>
-            <button type="reset" class="btn btn-secondary">Reset</button>
-          </div>
-        </form>
-
-        <!-- Success Message -->
-        <div id="successMessage" class="success-message" style="display: none;">
-          <h3>✓ Laporan Berhasil Dikirim</h3>
-          <p>Terima kasih atas laporan Anda!</p>
+          <small class="field-hint">
+            Contoh: <code>gооgle.com</code> (huruf "о" adalah Cyrillic U+043E)
+          </small>
         </div>
 
-        <!-- Error Message -->
-        <div id="errorMessage" class="error-message" style="display: none;">
-          <h3>✗ Terjadi Kesalahan</h3>
-          <p id="errorText"></p>
+        <!-- Analyze Button -->
+        <div class="action-row">
+          <button id="analyzeBtn" class="analyze-btn">
+            <span id="analyzeBtnText">🔎 Analisis Sekarang</span>
+            <span id="analyzeBtnLoader" class="loading" style="display:none;"></span>
+          </button>
+          <button id="pasteUrlBtn" class="paste-btn" title="Tempel URL tab aktif">
+            📋 URL Tab Ini
+          </button>
+        </div>
+
+        <!-- Output -->
+        <div class="field-group">
+          <label for="cyrillicOutput" class="field-label">
+            <span class="label-icon">✅</span>
+            <span>Karakter Asli (Latin)</span>
+          </label>
+          <div class="textarea-wrapper">
+            <textarea
+              id="cyrillicOutput"
+              class="decoder-textarea output-textarea"
+              placeholder="Hasil konversi karakter asli akan muncul di sini…"
+              rows="4"
+              readonly
+              spellcheck="false"
+            ></textarea>
+            <button id="copyOutputBtn" class="clear-btn copy-btn" title="Salin">📄</button>
+          </div>
+          <small class="field-hint" id="outputHint">—</small>
+        </div>
+
+        <!-- Punycode Field -->
+        <div class="field-group">
+          <label for="punycodeOutput" class="field-label">
+            <span class="label-icon">🌐</span>
+            <span>Representasi Punycode (IDN)</span>
+          </label>
+          <div class="textarea-wrapper">
+            <textarea
+              id="punycodeOutput"
+              class="decoder-textarea"
+              placeholder="Versi Punycode (xn--) akan muncul di sini…"
+              rows="2"
+              readonly
+              style="background: rgba(56, 189, 248, 0.05); border-color: rgba(56, 189, 248, 0.3); color: #38bdf8;"
+            ></textarea>
+            <button id="copyPunycodeBtn" class="clear-btn copy-btn" title="Salin">📄</button>
+          </div>
+          <small class="field-hint">Format yang digunakan browser untuk memproses karakter internasional.</small>
         </div>
       </div>
 
-      <div class="report-modal-footer">
-        <p>Privasi Anda dijaga. Email tidak dibagikan ke pihak ketiga.</p>
+      <!-- Result Detail Panel -->
+      <div id="cyrillicResultPanel" class="result-panel" style="display:none;">
+        <!-- Status Badge -->
+        <div id="cyrillicStatusBadge" class="status-badge"></div>
+
+        <!-- Action Button for Reporting (Hidden by default) -->
+        <button id="laporCyrillicBtn" class="analyze-btn" style="display:none; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35); margin-top: 5px; margin-bottom: 5px;">
+          <span>📋 Laporkan Link Phishing</span>
+        </button>
+
+        <!-- Punycode Result -->
+        <div id="punycodeWrap" class="result-item" style="display:none; background: rgba(56, 189, 248, 0.1); border-left-color: #38bdf8; margin-bottom: 12px; padding: 12px; border-radius: 8px;">
+          <strong style="color: #38bdf8; display: block; margin-bottom: 5px;">🌐 Punycode (IDN) Terdeteksi</strong>
+          <span style="font-size: 11px; color: #94a3b8;">Hasil Decoding:</span>
+          <div id="punycodeDecoded" style="font-family: monospace; font-size: 14px; color: #e2e8f0; margin-top: 5px; word-break: break-all;"></div>
+        </div>
+
+        <!-- Character Table -->
+        <div id="charTableWrap" class="char-table-wrap" style="display:none;">
+          <div class="char-table-header">
+            <span>Detail Karakter Cyrillic yang Ditemukan</span>
+            <span id="cyrillicCount" class="badge-count">0</span>
+          </div>
+          <div class="char-table-scroll">
+            <table class="char-table" id="charTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Cyrillic</th>
+                  <th>Latin Asli</th>
+                  <th>Unicode</th>
+                  <th>Nama Karakter</th>
+                </tr>
+              </thead>
+              <tbody id="charTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- All Characters (collapsible) -->
+        <details class="all-chars-details" id="allCharsDetails" style="display:none;">
+          <summary>Lihat semua karakter (<span id="totalCount">0</span>)</summary>
+          <div class="char-pills" id="charPills"></div>
+        </details>
+      </div>
+
+      <!-- Error Message -->
+      <div id="cyrillicErrorPanel" class="error-message" style="display:none;">
+        <h3>✗ Terjadi Kesalahan</h3>
+        <p id="cyrillicErrorText"></p>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer-info">
+        <p>Phishing Guard &mdash; Lindungi diri Anda dari serangan homoglyph</p>
       </div>
     </div>
   </div>
@@ -363,7 +538,8 @@
   <!-- Scripts -->
   <script src="../js/utils.js"></script>
   <script src="../js/stateManager.js"></script>
-  <script src="../js/popup.js"></script>
   <script src="../js/report.js"></script>
+  <script src="../js/cyrillic.js"></script>
+  <script src="../js/popup.js"></script>
 </body>
 </html>

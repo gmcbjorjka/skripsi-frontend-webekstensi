@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../css/cyrillic.css">
 </head>
 
-<body>
+<body class="cyrillic-page">
   <div class="container">
 
     <!-- Header -->
@@ -16,15 +16,16 @@
       <button id="backBtn" class="header-btn" title="Kembali ke Beranda">
         <span>←</span>
       </button>
-      <div class="header-content" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
-        <img src="/assets/icons/icon_300x300.png" alt="PhishGuard Logo" class="logo-img" style="height: 24px; width: 24px;">
-        <div style="text-align: left;">
-          <h1 style="margin: 0; font-size: 18px; line-height: 1.2;">Cyrillic Decoder</h1>
-          <p class="subtitle" style="margin: 0; font-size: 9px; line-height: 1.2;">DETEKSI HOMOGLYPH CYRILLIC</p>
+      <div class="header-content" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0;">
+        <img src="/assets/icons/icon_300x300.png" alt="PhishGuard Logo" class="logo-img" style="height: 24px; width: 24px; flex-shrink: 0;">
+        <div style="text-align: left; min-width: 0;">
+          <h1 style="margin: 0; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cyrillic Decoder</h1>
+          <p class="subtitle" style="margin: 0; font-size: 9px; line-height: 1.2; letter-spacing: 0.5px; white-space: nowrap;">DETEKSI HOMOGLYPH CYRILLIC</p>
         </div>
       </div>
-      <!-- spacer agar h1 tetap di tengah -->
-      <div style="width:40px"></div>
+      <button id="themeToggleBtn" class="header-btn theme-btn" title="Ubah Mode Terang/Gelap">
+        <span>☀️</span>
+      </button>
     </header>
 
     <!-- Info Banner -->

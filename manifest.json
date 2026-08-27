@@ -20,7 +20,9 @@
     "identity.email"
   ],
   "host_permissions": [
-    "https://api.atlass.my.id/*"
+    "https://api.atlass.my.id/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "src/js/background.js"

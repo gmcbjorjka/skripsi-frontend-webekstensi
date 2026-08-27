@@ -80,6 +80,10 @@ async function checkPageOnLoad() {
         encodeURIComponent(currentUrl) +
         "&hostname=" +
         encodeURIComponent(hostname) +
+        "&riskLevel=HIGH" +
+        "&status=danger" +
+        "&classification=" +
+        encodeURIComponent("Blacklisted Domain") +
         "&reason=" +
         encodeURIComponent("Domain terdaftar di blacklist lokal");
 
@@ -109,17 +113,26 @@ async function checkPageOnLoad() {
         
         window.stop();
 
+        const classification = scanResult.status === "danger" ? "Phishing (Berbahaya)" : "Mencurigakan (Suspicious)";
         const blockedPageUrl =
           chrome.runtime.getURL("src/html/blocked.html") +
           "?url=" +
           encodeURIComponent(currentUrl) +
           "&hostname=" +
           encodeURIComponent(hostname) +
+          "&riskLevel=" +
+          encodeURIComponent(scanResult.riskLevel || "HIGH") +
+          "&status=" +
+          encodeURIComponent(scanResult.status || "danger") +
+          "&classification=" +
+          encodeURIComponent(classification) +
           "&reason=" +
           encodeURIComponent(scanResult.message || "Phishing Detected");
 
         window.location.replace(blockedPageUrl);
         return;
+      } else if (scanResult.status === "success" || scanResult.riskLevel === "SAFE") {
+        showSafeSnackbar(scanResult);
       }
     }
 
@@ -167,8 +180,87 @@ async function performAutoDetection(url) {
     if (result.status === "danger" || result.status === "warning") {
       console.warn("⚠️ PHISHING DETECTED:", url);
       await addPhishingLog(url, result);
+    } else if (result.status === "success" || result.riskLevel === "SAFE") {
+      showSafeSnackbar(result);
     }
   }
+}
+
+// Function untuk menampilkan snackbar notifikasi situs aman
+function showSafeSnackbar(scanResult) {
+  console.log("🟢 [Phishing Guard] Menampilkan snackbar notifikasi situs aman");
+
+  // Prevent multiple snackbars
+  if (document.getElementById("phishing-guard-safe-snackbar")) return;
+
+  // Insert keyframes animation styles if not already present
+  if (!document.getElementById("phishing-guard-snackbar-styles")) {
+    const style = document.createElement("style");
+    style.id = "phishing-guard-snackbar-styles";
+    style.textContent = `
+      @keyframes pgSlideIn {
+        from { transform: translateY(100px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes pgFadeOut {
+        from { transform: translateY(0); opacity: 1; }
+        to { transform: translateY(100px); opacity: 0; }
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  const snackbar = document.createElement("div");
+  snackbar.id = "phishing-guard-safe-snackbar";
+  snackbar.style.cssText = `
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #10B981;
+    color: #ffffff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 99999999;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: pgSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  `;
+
+  const domainName = scanResult?.domain || window.location.hostname;
+
+  snackbar.innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:center; width:28px; height:28px; background:rgba(255,255,255,0.2); border-radius:50%; flex-shrink:0;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <div style="display:flex; flex-direction:column;">
+      <span style="font-weight: 600; font-size: 14px; line-height: 1.2; color: #ffffff;">Phishing Guard: Situs Aman</span>
+      <span style="font-size: 12px; opacity: 0.92; margin-top: 2px; color: #f0fdf4;">${domainName} terverifikasi aman.</span>
+    </div>
+    <button id="pg-close-safe-snackbar" style="background:none; border:none; color:#ffffff; font-size:16px; cursor:pointer; padding:0 0 0 8px; opacity:0.8; line-height:1;" title="Tutup">✕</button>
+  `;
+
+  (document.body || document.documentElement).appendChild(snackbar);
+
+  const closeBtn = snackbar.querySelector("#pg-close-safe-snackbar");
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => {
+      snackbar.style.animation = "pgFadeOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards";
+      setTimeout(() => snackbar.remove(), 300);
+    });
+  }
+
+  // Auto dismiss after 4 seconds
+  setTimeout(() => {
+    if (snackbar && snackbar.parentNode) {
+      snackbar.style.animation = "pgFadeOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards";
+      setTimeout(() => snackbar.remove(), 300);
+    }
+  }, 4000);
 }
 
 // Function untuk menampilkan warning banner
@@ -217,12 +309,11 @@ function showWarningBanner(phishingData) {
   document.body.insertBefore(banner, document.body.firstChild);
 }
 
-// Fungsi untuk menyimpan log deteksi phishing ke storage secara lokal dan server (return Promise agar bisa di-await)
+// Fungsi untuk menyimpan log deteksi phishing ke storage secara lokal (return Promise agar bisa di-await)
 function addPhishingLog(url, result) {
   return new Promise((resolve) => {
-    chrome.storage.local.get(["userEmail", "userToken"], (userRes) => {
+    chrome.storage.local.get(["userEmail"], (userRes) => {
       const email = userRes.userEmail || "guest";
-      const token = userRes.userToken;
       const logKey = `phishingScanLogs_${email}`;
 
       const newLog = {
@@ -233,70 +324,47 @@ function addPhishingLog(url, result) {
         timestamp: new Date().toISOString()
       };
 
-      // 1. Kirim ke backend server via background.js jika user login
-      let syncPromise = Promise.resolve();
-      if (token) {
-        syncPromise = new Promise((resolveSync) => {
-          chrome.runtime.sendMessage({
-            action: "saveHistory",
-            url: newLog.url,
-            result: "Phishing",
-            status: newLog.status,
-            riskScore: newLog.riskScore
-          }, (response) => {
-            if (chrome.runtime.lastError) {
-              console.warn("Failed to sync history via background:", chrome.runtime.lastError);
-            } else if (response && !response.success) {
-              console.warn("Backend real-time history save warning:", response.error || response.message);
+      // Simpan ke local storage
+      chrome.storage.local.get([logKey], (data) => {
+        let logs = data[logKey];
+        if (logs === undefined || logs === null) {
+          logs = [
+            {
+              url: "https://gооgle.com/login",
+              status: "danger",
+              riskLevel: "HIGH",
+              riskScore: 10.0,
+              timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
+            },
+            {
+              url: "http://gmcbjorjka.github.io/tugasweb3",
+              status: "danger",
+              riskLevel: "HIGH",
+              riskScore: 10.0,
+              timestamp: new Date(Date.now() - 3600000 * 12).toISOString()
+            },
+            {
+              url: "https://paypal-security-update-secure.com/verification",
+              status: "warning",
+              riskLevel: "MEDIUM",
+              riskScore: 4.5,
+              timestamp: new Date(Date.now() - 3600000 * 24).toISOString()
             }
-            resolveSync();
-          });
-        });
-      }
+          ];
+        }
 
-      // 2. Simpan ke local storage
-      syncPromise.finally(() => {
-        chrome.storage.local.get([logKey], (data) => {
-          let logs = data[logKey];
-          if (logs === undefined || logs === null) {
-            logs = [
-              {
-                url: "https://gооgle.com/login",
-                status: "danger",
-                riskLevel: "HIGH",
-                riskScore: 10.0,
-                timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
-              },
-              {
-                url: "http://gmcbjorjka.github.io/tugasweb3",
-                status: "danger",
-                riskLevel: "HIGH",
-                riskScore: 10.0,
-                timestamp: new Date(Date.now() - 3600000 * 12).toISOString()
-              },
-              {
-                url: "https://paypal-security-update-secure.com/verification",
-                status: "warning",
-                riskLevel: "MEDIUM",
-                riskScore: 4.5,
-                timestamp: new Date(Date.now() - 3600000 * 24).toISOString()
-              }
-            ];
-          }
-
-          logs.unshift(newLog);
-          
-          if (logs.length > 10) {
-            logs = logs.slice(0, 10);
-          }
-          
-          const storageObj = {};
-          storageObj[logKey] = logs;
-          
-          chrome.storage.local.set(storageObj, () => {
-            console.log("📝 [Phishing Guard] Log deteksi real-time phishing disimpan untuk " + email + ":", newLog);
-            resolve();
-          });
+        logs.unshift(newLog);
+        
+        if (logs.length > 10) {
+          logs = logs.slice(0, 10);
+        }
+        
+        const storageObj = {};
+        storageObj[logKey] = logs;
+        
+        chrome.storage.local.set(storageObj, () => {
+          console.log("📝 [Phishing Guard] Log deteksi real-time phishing disimpan untuk " + email + ":", newLog);
+          resolve();
         });
       });
     });

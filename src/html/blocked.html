@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>⚠️ Halaman Diblokir - Phishing Guard</title>
+  <title>⚠️ Situs Berbahaya Diblokir - Phishing Guard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -11,437 +14,581 @@
       box-sizing: border-box;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding: 20px;
-      position: relative;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-top: 20px;
-      padding-bottom: 40px;
+    :root {
+      --bg-dark: #070b14;
+      --card-bg: rgba(15, 23, 42, 0.85);
+      --card-border: rgba(239, 68, 68, 0.35);
+      --primary-blue: #38bdf8;
+      --primary-glow: rgba(56, 189, 248, 0.25);
+      --danger-red: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.3);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
     }
 
-    /* Animated background */
-    body::before {
-      content: '';
+    html, body {
+      width: 100%;
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle Animated Cybersecurity Background */
+    .bg-mesh {
       position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.9) 0%, #070b14 100%);
+    }
+
+    /* Grid overlay effect */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* Card Wrapper */
+    .card-container {
+      position: relative;
+      z-index: 10;
+      width: 92%;
+      max-width: 660px;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: 
+        0 25px 60px -15px rgba(0, 0, 0, 0.8),
+        0 0 35px -5px var(--danger-glow);
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: cardEntrance 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes cardEntrance {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Accent top glow bar */
+    .accent-bar {
+      position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      bottom: 0;
-      background: 
-        radial-gradient(circle at 20% 50%, rgba(239, 68, 68, 0.1) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.1) 0%, transparent 50%);
-      z-index: 0;
-      animation: gradientShift 15s ease infinite;
+      height: 2.5px;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      background: linear-gradient(90deg, transparent, var(--danger-red) 50%, transparent);
     }
 
-    @keyframes gradientShift {
-      0%, 100% {
-        opacity: 1;
-      }
-      50% {
-        opacity: 0.8;
-      }
-    }
-
-    .container {
-      position: relative;
-      z-index: 1;
-      background: rgba(15, 23, 42, 0.95);
-      backdrop-filter: blur(10px);
-      border: 2px solid rgba(239, 68, 68, 0.3);
-      border-radius: 16px;
-      padding: 0;
-      max-width: 700px;
-      width: 100%;
-      box-shadow: 
-        0 20px 60px rgba(239, 68, 68, 0.2),
-        0 0 40px rgba(56, 189, 248, 0.1);
-      animation: slideUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* Header Bar */
+    .header-bar {
       display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 10px;
     }
 
-    @keyframes slideUp {
-      from {
-        transform: translateY(30px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
-    .warning-icon {
-      width: 80px;
-      height: 80px;
-      margin: 0 auto 30px;
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+
+    .brand-text h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #38bdf8;
+      line-height: 1.1;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-text p {
+      font-size: 9px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
+      background-color: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      animation: blink 1.2s infinite ease-in-out;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.8); }
+    }
+
+    /* Hero Alert Section */
+    .hero-alert {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .shield-icon-wrapper {
+      width: 50px;
+      height: 50px;
+      min-width: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.3) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 40px;
-      box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
-      animation: pulse 2s ease-in-out infinite;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.25);
     }
 
-    /* Hero Section */
-    .hero-section {
-      width: 100%;
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(56, 189, 248, 0.15) 100%);
-      padding: 40px 30px;
-      text-align: center;
-      border-bottom: 2px solid rgba(239, 68, 68, 0.2);
+    .shield-icon-wrapper svg {
+      width: 26px;
+      height: 26px;
+      color: #f87171;
+    }
+
+    .hero-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hero-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 2px;
+      line-height: 1.2;
+    }
+
+    .hero-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+
+    /* URL Target Box */
+    .url-target-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 10px;
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
+      gap: 5px;
+    }
+
+    .url-target-header {
+      display: flex;
       align-items: center;
-      gap: 20px;
-    }
-
-    .hero-section img {
-      max-width: 100%;
-      max-height: 220px;
-      height: auto;
-      border-radius: 12px;
-      box-shadow: 0 12px 40px rgba(239, 68, 68, 0.3);
-      animation: fadeInDown 0.8s ease-out;
-    }
-
-    @keyframes fadeInDown {
-      from {
-        opacity: 0;
-        transform: translateY(-20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .hero-section .warning-icon {
-      margin: 0;
-      margin-bottom: 10px;
-    }
-
-    @keyframes pulse {
-      0%, 100% {
-        box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
-        transform: scale(1);
-      }
-      50% {
-        box-shadow: 0 0 50px rgba(239, 68, 68, 0.6);
-        transform: scale(1.05);
-      }
-    }
-
-    .content {
-      text-align: center;
-      margin-bottom: 40px;
-      padding: 40px 30px 0;
-    }
-
-    h1 {
-      color: #fecaca;
-      font-size: 28px;
-      margin-bottom: 15px;
-      font-weight: 700;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    }
-
-    .status-badge {
-      display: inline-block;
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      color: white;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
+      justify-content: space-between;
+      font-size: 10px;
       font-weight: 600;
-      margin-bottom: 20px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-
-    .description {
       color: #cbd5e1;
-      font-size: 15px;
-      line-height: 1.6;
-      margin-bottom: 25px;
-    }
-
-    .image-container {
-      margin: 30px 0;
-      text-align: center;
-      display: none;
-    }
-
-    .image-container img {
-      max-width: 100%;
-      height: auto;
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-      animation: fadeIn 0.8s ease-out;
-    }
-
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
-
-    .warning-details {
-      background: rgba(239, 68, 68, 0.1);
-      border-left: 4px solid #ef4444;
-      padding: 15px;
-      border-radius: 8px;
-      margin: 20px 0;
-      text-align: left;
-    }
-
-    .warning-details h3 {
-      color: #fecaca;
-      font-size: 13px;
-      font-weight: 600;
       text-transform: uppercase;
-      margin-bottom: 10px;
       letter-spacing: 0.5px;
     }
 
-    .warning-details ul {
-      list-style: none;
-      padding-left: 0;
-    }
-
-    .warning-details li {
-      color: #cbd5e1;
-      font-size: 13px;
-      margin: 6px 0;
-      padding-left: 20px;
-      position: relative;
-    }
-
-    .warning-details li::before {
-      content: '•';
-      position: absolute;
-      left: 0;
+    .risk-level-tag {
+      font-weight: 700;
       color: #ef4444;
-      font-weight: bold;
+      background: rgba(239, 68, 68, 0.12);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(239, 68, 68, 0.3);
     }
 
-    .button-group {
+    .url-target-value {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: #fca5a5;
+      word-break: break-all;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.4;
+    }
+
+    .detection-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 2px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-label {
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .classification-badge {
+      display: inline-block;
+      font-weight: 700;
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+    }
+
+    .meta-value {
+      color: #e2e8f0;
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Threat Indicator Badges */
+    .indicators-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .indicator-card {
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .indicator-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .indicator-content {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .indicator-title {
+      font-size: 9px;
+      color: #64748b;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .indicator-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Warning Note */
+    .advisory-note {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      background: rgba(239, 68, 68, 0.07);
+      border-left: 3px solid #ef4444;
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* Action Buttons (Horizontal layout) */
+    .action-group {
       display: flex;
       gap: 12px;
-      margin-top: 35px;
-      padding: 0 30px;
+      margin-top: 2px;
     }
 
-    button {
+    .btn {
       flex: 1;
-      padding: 14px 24px;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
-      transition: all 0.3s ease;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .btn-back {
-      background: linear-gradient(135deg, #64748b 0%, #475569 100%);
-      color: white;
-      box-shadow: 0 4px 12px rgba(71, 85, 105, 0.3);
-    }
-
-    .btn-back:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(71, 85, 105, 0.4);
-    }
-
-    .btn-back:active {
-      transform: translateY(0);
-    }
-
-    .btn-continue {
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      color: white;
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .btn-continue::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 100%;
-      height: 100%;
-      background: rgba(255, 255, 255, 0.2);
-      transition: left 0.5s ease;
-    }
-
-    .btn-continue:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
-    }
-
-    .btn-continue:hover::before {
-      left: 100%;
-    }
-
-    .btn-continue:active {
-      transform: translateY(0);
-    }
-
-    .footer-info {
-      margin-top: 30px;
-      padding: 20px 30px 30px;
-      border-top: 1px solid rgba(56, 189, 248, 0.2);
-      font-size: 12px;
-      color: #64748b;
-      text-align: center;
-    }
-
-    .footer-info a {
-      color: #38bdf8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       text-decoration: none;
-      transition: color 0.3s;
+      outline: none;
+      user-select: none;
     }
 
-    .footer-info a:hover {
-      color: #0ea5e9;
-      text-decoration: underline;
+    /* Primary Safe Button */
+    .btn-safe {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
     }
 
-    /* Responsive */
-    @media (max-width: 600px) {
-      .container {
-        margin: 0;
-        border-radius: 12px;
-      }
+    .btn-safe:hover {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.5);
+      transform: translateY(-1.5px);
+    }
 
-      .hero-section {
-        padding: 30px 20px;
-      }
+    .btn-safe:active {
+      transform: translateY(0);
+    }
 
-      .hero-section img {
-        max-height: 180px;
-      }
+    /* Bypass Danger Button */
+    .btn-bypass {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      color: #fca5a5;
+    }
 
-      .content {
-        padding: 30px 20px 0;
-      }
+    .btn-bypass:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #ffffff;
+      transform: translateY(-1.5px);
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+    }
 
-      h1 {
-        font-size: 24px;
-      }
+    .btn-bypass:active {
+      transform: translateY(0);
+    }
 
-      .button-group {
-        flex-direction: column;
-        padding: 0 20px;
+    /* Footer Info */
+    .footer-bar {
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    .footer-bar span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-height: 640px) {
+      .card-container {
+        padding: 16px 18px;
         gap: 10px;
       }
-
-      .warning-icon {
-        width: 60px;
-        height: 60px;
-        font-size: 30px;
+      .shield-icon-wrapper {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
       }
-
-      .footer-info {
-        padding: 15px 20px 20px;
+      .hero-title {
+        font-size: 15px;
+      }
+      .btn {
+        height: 38px;
+        font-size: 12px;
+      }
+      .indicators-grid {
+        display: none;
       }
     }
 
-    @media (max-width: 400px) {
-      .hero-section {
-        padding: 20px 15px;
+    @media (max-width: 580px) {
+      .card-container {
+        width: 95%;
+        padding: 18px 14px;
       }
-
-      .hero-section img {
-        max-height: 150px;
+      .indicators-grid {
+        grid-template-columns: 1fr;
       }
-
-      .content {
-        padding: 20px 15px 0;
-      }
-
-      h1 {
-        font-size: 20px;
-      }
-
-      .button-group {
-        padding: 0 15px;
-      }
-
-      button {
-        padding: 12px 20px;
-        font-size: 13px;
+      .action-group {
+        flex-direction: column;
       }
     }
   </style>
 </head>
 
 <body>
-  <div class="container">
-    <!-- Hero Section dengan OBJECTS.png -->
-    <div class="hero-section">
-      <div class="warning-icon">🚨</div>
-      <img src="../../assets/images/OBJECTS.png" alt="Phishing Warning" onerror="this.style.display='none'">
-    </div>
+  <!-- Cyber mesh background -->
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
 
-    <!-- Content -->
-    <div class="content">
-      <div class="status-badge">Halaman Diblokir</div>
-      
-      <h1>⚠️ Situs Mencurigakan Terdeteksi</h1>
-      
-      <p class="description">
-        Phishing Guard telah mendeteksi bahwa website ini menunjukkan tanda-tanda phishing dan aktivitas mencurigakan lainnya. Akses ke halaman ini dibatasi untuk keamanan Anda.
-      </p>
+  <!-- Main Warning Card (Zero Scroll) -->
+  <div class="card-container">
+    <!-- Top glowing accent line -->
+    <div class="accent-bar"></div>
 
-      <!-- Warning Details -->
-      <div class="warning-details">
-        <h3>⚠️ Deteksi Phishing:</h3>
-        <ul>
-          <li>URL terindikasi mengandung aktivitas mencurigakan</li>
-          <li>Domain mirip dengan situs populer (homograph attack)</li>
-          <li>Terdapat indikasi phishing berdasarkan analisis URL</li>
-          <li>Risk Level: <strong>TINGGI</strong></li>
-        </ul>
+    <!-- Header bar with logo and risk indicator -->
+    <div class="header-bar">
+      <div class="brand-group">
+        <img src="../../assets/icons/icon_300x300.png" alt="PhishGuard" class="brand-logo">
+        <div class="brand-text">
+          <h2>Phishing Guard</h2>
+          <p>AI Real-Time Protection</p>
+        </div>
       </div>
-
-      <p class="description" style="margin-top: 20px; color: #94a3b8;">
-        <strong>Rekomendasi:</strong> Jangan masukkan data pribadi atau password di halaman ini. Jika Anda yakin ini aman, Anda bisa melanjutkan dengan risiko sendiri.
-      </p>
-
-      <!-- Buttons -->
-      <div class="button-group">
-        <button id="btnBack" class="btn-back">Kembali ke Keamanan</button>
-        <button id="btnContinue" class="btn-continue">Lanjutkan ke Halaman</button>
+      <div id="headerRiskBadge" class="risk-badge">
+        <span class="pulse-dot"></span>
+        <span id="headerRiskText">Phishing Terdeteksi</span>
       </div>
     </div>
 
-    <!-- Footer -->
-    <div class="footer-info">
-      <p>Dilindungi oleh <strong>Phishing Guard</strong> | Tetap aman saat browsing 🔒</p>
+    <!-- Hero Threat Section -->
+    <div class="hero-alert">
+      <div class="shield-icon-wrapper">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+        </svg>
+      </div>
+      <div class="hero-info">
+        <h1 class="hero-title">Akses ke Situs Ini Telah Diblokir</h1>
+        <p class="hero-desc">Sistem mendeteksi adanya ancaman phishing, duplikasi halaman palsu, atau aktivitas berisiko tinggi yang dapat mencuri data sensitif Anda.</p>
+      </div>
+    </div>
+
+    <!-- Target URL & Detection Details -->
+    <div class="url-target-box">
+      <div class="url-target-header">
+        <span>🌐 Target URL yang Dicegah:</span>
+        <span id="riskLevelTag" class="risk-level-tag">Tingkat Bahaya: TINGGI</span>
+      </div>
+      <div id="blockedUrlDisplay" class="url-target-value">Memuat URL...</div>
+      
+      <!-- Prediction Classification & Reason -->
+      <div class="detection-meta">
+        <div class="meta-item">
+          <span class="meta-label">🏷️ Klasifikasi Prediksi:</span>
+          <span id="classificationTag" class="classification-badge">Phishing (Berbahaya)</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">⚠️ Indikasi Bahaya:</span>
+          <span id="blockedReasonDisplay" class="meta-value">Terindikasi Phishing oleh Model XGBoost</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicator Badges (Classification, Severity, Model Version) -->
+    <div class="indicators-grid">
+      <div class="indicator-card">
+        <span class="indicator-icon">🤖</span>
+        <div class="indicator-content">
+          <span class="indicator-title">Klasifikasi AI</span>
+          <span id="modelClassificationStatus" class="indicator-status" style="color: #38bdf8;">Phishing Terkonfirmasi</span>
+        </div>
+      </div>
+      <div class="indicator-card">
+        <span class="indicator-icon">🚨</span>
+        <div class="indicator-content">
+          <span class="indicator-title">Tingkat Bahaya</span>
+          <span id="threatSeverityStatus" class="indicator-status" style="color: #f87171;">Tinggi (High)</span>
+        </div>
+      </div>
+      <div class="indicator-card">
+        <span class="indicator-icon">⚡</span>
+        <div class="indicator-content">
+          <span class="indicator-title">Versi Model Aktif</span>
+          <span id="activeModelVersionTag" class="indicator-status" style="color: #4ade80;">XGBoost v1.0.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advisory Warning Note -->
+    <div class="advisory-note">
+      <strong>Rekomendasi Keamanan:</strong> Jangan memasukkan kata sandi, email, nomor kartu kredit, atau data rahasia pada halaman tujuan.
+    </div>
+
+    <!-- Action Buttons (Visible Immediately without scrolling) -->
+    <div class="action-group">
+      <button id="btnBack" class="btn btn-safe" title="Kembali ke halaman sebelumnya yang aman">
+        <span>🛡️</span>
+        <span>Kembali ke Keamanan (Disarankan)</span>
+      </button>
+      <button id="btnContinue" class="btn btn-bypass" title="Lanjutkan dengan risiko Anda sendiri">
+        <span>⚠️</span>
+        <span>Tetap Lanjutkan (Bypass)</span>
+      </button>
+    </div>
+
+    <!-- Footer Information with Dynamic Model Version -->
+    <div class="footer-bar">
+      <span>🔒 Dilindungi oleh Phishing Guard Extension</span>
+      <span id="footerModelVersion">Machine Learning Security &bull; v1.0.0</span>
     </div>
   </div>
 
   <script src="../js/blocked.js"></script>
 </body>
-
 </html>

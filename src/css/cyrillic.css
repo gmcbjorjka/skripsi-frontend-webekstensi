@@ -3,6 +3,43 @@
    Bergantung pada popup.css yang sudah di-load sebelumnya
    ============================================================ */
 
+html,
+body.cyrillic-page {
+  width: var(--popup-width, 480px);
+  min-width: var(--popup-width, 480px);
+  max-width: var(--popup-width, 480px);
+  height: var(--popup-height, 580px);
+  min-height: var(--popup-height, 580px);
+  max-height: var(--popup-height, 580px);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+body.cyrillic-page {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: white;
+}
+
+body.cyrillic-page .container,
+.cyrillic-modal,
+.cyrillic-container {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.cyrillic-container {
+  padding: 14px;
+  position: relative;
+  z-index: 1;
+}
+
 /* ---- Info Banner ---- */
 .info-banner {
   display: flex;
@@ -441,6 +478,7 @@
 
 /* ---- Error Message override ---- */
 .error-message {
+  margin-top: 14px;
   margin-bottom: 14px;
 }
 
@@ -458,4 +496,40 @@
 @keyframes popIn {
   from { opacity: 0; transform: scale(0.92); }
   to   { opacity: 1; transform: scale(1); }
+}
+
+/* Light Mode Overrides for Cyrillic Page */
+body.light-theme .info-banner,
+body.light-theme .decoder-textarea,
+body.light-theme .result-panel,
+body.light-theme .char-table-wrap,
+body.light-theme .all-chars-details {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(2, 132, 199, 0.2) !important;
+}
+
+body.light-theme .field-label,
+body.light-theme .info-banner p {
+  color: #1e293b !important;
+}
+
+body.light-theme .field-hint {
+  color: #64748b !important;
+}
+
+body.light-theme .char-table th {
+  color: #475569 !important;
+}
+
+body.light-theme .char-table td {
+  color: #1e293b !important;
+  border-bottom-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+@media (max-width: 480px) {
+  .action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

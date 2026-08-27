@@ -1,5 +1,5 @@
 // Report Controller
-const BACKEND_URL = "https://api.atlass.my.id";
+var BACKEND_URL = (typeof window !== "undefined" && window.BACKEND_URL) ? window.BACKEND_URL : "https://api.atlass.my.id";
 
 class ReportController {
   constructor() {

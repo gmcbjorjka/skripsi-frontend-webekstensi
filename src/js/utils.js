@@ -1,3 +1,7 @@
+if (typeof window !== "undefined") {
+  window.BACKEND_URL = window.BACKEND_URL || "https://api.atlass.my.id";
+}
+
 // Utils untuk phishing detection
 class PhishingDetectionUtils {
   // Database keyword mencurigakan
@@ -354,6 +358,58 @@ class PhishingDetectionUtils {
       UNKNOWN: "Tidak dapat menganalisa URL",
     };
     return descriptions[riskLevel] || descriptions["UNKNOWN"];
+  }
+}
+
+// Theme Manager untuk Extension (Persist via chrome.storage.local & localStorage)
+function initThemeManager() {
+  // Bind all theme-btn buttons (main, report, cyrillic)
+  const themeBtns = document.querySelectorAll(".theme-btn");
+
+  const applyTheme = (theme) => {
+    if (theme === "light") {
+      document.body.classList.add("light-theme");
+      themeBtns.forEach(btn => {
+        btn.innerHTML = "<span>🌙</span>";
+        btn.title = "Ubah ke Mode Gelap";
+      });
+    } else {
+      document.body.classList.remove("light-theme");
+      themeBtns.forEach(btn => {
+        btn.innerHTML = "<span>☀️</span>";
+        btn.title = "Ubah ke Mode Terang";
+      });
+    }
+  };
+
+  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.get(["extensionTheme"], (result) => {
+      applyTheme(result.extensionTheme || "dark");
+    });
+  } else {
+    applyTheme(localStorage.getItem("extensionTheme") || "dark");
+  }
+
+  themeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const isLight = document.body.classList.contains("light-theme");
+      const newTheme = isLight ? "dark" : "light";
+      applyTheme(newTheme);
+
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ extensionTheme: newTheme });
+      } else {
+        localStorage.setItem("extensionTheme", newTheme);
+      }
+    });
+  });
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initThemeManager);
+  } else {
+    initThemeManager();
   }
 }
 

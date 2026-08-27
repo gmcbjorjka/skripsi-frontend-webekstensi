@@ -1,5 +1,4 @@
-// Popup Controller
-const BACKEND_URL = "https://api.atlass.my.id";
+var BACKEND_URL = (typeof window !== "undefined" && window.BACKEND_URL) ? window.BACKEND_URL : "https://api.atlass.my.id";
 
 class PopupController {
   constructor() {
@@ -14,6 +13,8 @@ class PopupController {
       reportCloseBtn: document.getElementById("reportCloseBtn"),
       mainPopup: document.getElementById("mainPopup"),
       reportModal: document.getElementById("reportModal"),
+      cyrillicModal: document.getElementById("cyrillicModal"),
+      cyrillicBackBtn: document.getElementById("cyrillicBackBtn"),
       cyrillicOpenBtn: document.getElementById("cyrillicOpenBtn"),
       // Auth views
       loginView: document.getElementById("loginView"),
@@ -50,6 +51,7 @@ class PopupController {
       menuHomeBtn: document.getElementById("menuHomeBtn"),
       menuCyrillicBtn: document.getElementById("menuCyrillicBtn"),
       menuReportBtn: document.getElementById("menuReportBtn"),
+      reportThemeBtn: document.getElementById("reportThemeBtn"),
       // Auth back and Google login elements
       loginBackBtn: document.getElementById("loginBackBtn"),
       registerBackBtn: document.getElementById("registerBackBtn"),
@@ -89,8 +91,13 @@ class PopupController {
     if (this.elements.cyrillicOpenBtn) {
       this.elements.cyrillicOpenBtn.addEventListener("click", (e) => {
         e.preventDefault();
-        const url = chrome.runtime.getURL("src/html/cyrillic.html");
-        window.location.href = url;
+        this.showView("cyrillic");
+      });
+    }
+
+    if (this.elements.cyrillicBackBtn) {
+      this.elements.cyrillicBackBtn.addEventListener("click", () => {
+        this.showView("main");
       });
     }
 
@@ -105,14 +112,16 @@ class PopupController {
       this.elements.sideDrawerOverlay.addEventListener("click", () => this.closeDrawer());
     }
     if (this.elements.menuHomeBtn) {
-      this.elements.menuHomeBtn.addEventListener("click", () => this.closeDrawer());
+      this.elements.menuHomeBtn.addEventListener("click", () => {
+        this.closeDrawer();
+        this.showView("main");
+      });
     }
     if (this.elements.menuCyrillicBtn) {
       this.elements.menuCyrillicBtn.addEventListener("click", (e) => {
         e.preventDefault();
         this.closeDrawer();
-        const url = chrome.runtime.getURL("src/html/cyrillic.html");
-        window.location.href = url;
+        this.showView("cyrillic");
       });
     }
     if (this.elements.menuReportBtn) {
@@ -280,7 +289,7 @@ class PopupController {
         this.useGuestMode();
       }
     } catch (error) {
-      console.error("Authentication check error:", error);
+      console.warn("Backend offline, continuing in guest mode:", error.message || error);
       this.useGuestMode();
     }
   }
@@ -297,24 +306,32 @@ class PopupController {
 
   showView(viewName) {
     // Hide all views first
-    this.elements.loginView.style.display = "none";
-    this.elements.registerView.style.display = "none";
-    this.elements.mainPopup.style.display = "none";
+    if (this.elements.loginView) this.elements.loginView.style.display = "none";
+    if (this.elements.registerView) this.elements.registerView.style.display = "none";
+    if (this.elements.mainPopup) this.elements.mainPopup.style.display = "none";
+    if (this.elements.reportModal) this.elements.reportModal.style.display = "none";
+    if (this.elements.cyrillicModal) this.elements.cyrillicModal.style.display = "none";
     if (this.elements.maintenanceView) {
       this.elements.maintenanceView.style.display = "none";
     }
 
     if (viewName === "login") {
-      this.elements.loginView.style.display = "block";
+      if (this.elements.loginView) this.elements.loginView.style.display = "block";
       document.body.classList.remove("expanded");
     } else if (viewName === "register") {
-      this.elements.registerView.style.display = "block";
+      if (this.elements.registerView) this.elements.registerView.style.display = "block";
       document.body.classList.remove("expanded");
     } else if (viewName === "main") {
-      this.elements.mainPopup.style.display = "block";
+      if (this.elements.mainPopup) this.elements.mainPopup.style.display = "block";
       if (this.isExpanded) {
         document.body.classList.add("expanded");
       }
+    } else if (viewName === "report") {
+      if (this.elements.reportModal) this.elements.reportModal.style.display = "flex";
+      document.body.classList.remove("expanded");
+    } else if (viewName === "cyrillic") {
+      if (this.elements.cyrillicModal) this.elements.cyrillicModal.style.display = "block";
+      document.body.classList.remove("expanded");
     } else if (viewName === "maintenance") {
       if (this.elements.maintenanceView) {
         this.elements.maintenanceView.style.display = "block";
@@ -502,35 +519,7 @@ class PopupController {
       timestamp: new Date().toISOString()
     };
 
-    // Save to server if authenticated
-    if (this.user && this.user.token) {
-      fetch(`${BACKEND_URL}/history`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.user.token}`
-        },
-        body: JSON.stringify({
-          url: newLog.url,
-          result: resultLabel,
-          status: newLog.status,
-          riskScore: newLog.riskScore
-        })
-      })
-      .then(res => res.json())
-      .then(resData => {
-        if (!resData.success) {
-          console.warn("Backend history save warning:", resData.message);
-        }
-        // Refresh history from server
-        this.loadLogs();
-      })
-      .catch(err => {
-        console.error("Failed to sync history with server:", err);
-      });
-    }
-
-    // Backup/save locally
+    // Save locally
     chrome.storage.local.get([logKey], (data) => {
       let logs = data[logKey] || [];
       logs.unshift(newLog);
@@ -543,9 +532,7 @@ class PopupController {
       storageObj[logKey] = logs;
       
       chrome.storage.local.set(storageObj, () => {
-        if (!this.user || !this.user.token) {
-          this.loadLogs();
-        }
+        this.loadLogs();
       });
     });
   }
@@ -553,30 +540,7 @@ class PopupController {
   loadLogs() {
     const email = (this.user && this.user.email) ? this.user.email : "guest";
     const logKey = `phishingScanLogs_${email}`;
-
-    // If authenticated, load from backend DB 'riwayat' table
-    if (this.user && this.user.token) {
-      fetch(`${BACKEND_URL}/history`, {
-        method: "GET",
-        headers: {
-          "Authorization": `Bearer ${this.user.token}`
-        }
-      })
-      .then(res => res.json())
-      .then(result => {
-        if (result.success) {
-          this.renderLogs(result.data || []);
-        } else {
-          this.loadLogsLocally(logKey);
-        }
-      })
-      .catch(err => {
-        console.error("Failed to fetch history from server:", err);
-        this.loadLogsLocally(logKey);
-      });
-    } else {
-      this.loadLogsLocally(logKey);
-    }
+    this.loadLogsLocally(logKey);
   }
 
   loadLogsLocally(logKey) {
@@ -678,27 +642,9 @@ class PopupController {
       const email = (this.user && this.user.email) ? this.user.email : "guest";
       const logKey = `phishingScanLogs_${email}`;
       
-      if (this.user && this.user.token) {
-        fetch(`${BACKEND_URL}/history`, {
-          method: "DELETE",
-          headers: {
-            "Authorization": `Bearer ${this.user.token}`
-          }
-        })
-        .then(() => {
-          this.loadLogs();
-        })
-        .catch(err => {
-          console.error("Failed to delete history on server:", err);
-          chrome.storage.local.remove([logKey], () => {
-            this.loadLogs();
-          });
-        });
-      } else {
-        chrome.storage.local.remove([logKey], () => {
-          this.loadLogs();
-        });
-      }
+      chrome.storage.local.remove([logKey], () => {
+        this.loadLogs();
+      });
     }
   }
 
@@ -744,14 +690,22 @@ class PopupController {
   }
 
 
-  openReportModal() {
-    this.elements.mainPopup.style.display = "none";
-    this.elements.reportModal.style.display = "flex";
+  openReportModal(prefillUrl) {
+    this.showView("report");
+    if (prefillUrl) {
+      const suspiciousUrlInput = document.getElementById("suspiciousUrl");
+      if (suspiciousUrlInput) {
+        suspiciousUrlInput.value = prefillUrl;
+      }
+      const reasonSelect = document.getElementById("reason");
+      if (reasonSelect) {
+        reasonSelect.value = "phishing";
+      }
+    }
   }
 
   closeReportModal() {
-    this.elements.reportModal.style.display = "none";
-    this.elements.mainPopup.style.display = "block";
+    this.showView("main");
   }
 
   openDrawer() {
